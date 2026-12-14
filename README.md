@@ -1,0 +1,92 @@
+# Holdover: AMX airgun holds
+
+An offline iPhone web app that turns a rangefinder distance into the hold on a **Hawke AMX
+reticle** at your magnification, plus centimetres, energy, wind and slope corrections.
+
+Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
+**Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
+0.1 MRAD clicks). Everything is editable and kept in profiles.
+
+## Install on the iPhone
+
+1. Open the site in **Safari** while you have signal.
+2. Share → **Add to Home Screen**. Open it from the home screen once (it saves itself for offline use).
+3. Set up your profile **inside the installed app**: iOS keeps home-screen apps' data separate from Safari.
+4. In Setup → Back up, copy a backup to Notes now and then.
+
+After that it works with no signal. Only "Get weather here" needs the internet; "No signal: GPS
+altitude" and manual entry work offline.
+
+## Using it
+
+- **Shoot**: set the distance (−/+, slider, quick buttons, or tap the number for a keypad). The
+  picture is your AMX reticle; the blue ring is where to put the target. The big number is the hold
+  in reticle marks at the magnification in the top bar; under it, the named aim point
+  (e.g. "1½ bar, 0.1 lower") and the hold in centimetres.
+- **Chart**: holds for set distances, and the distance at which each AMX mark is on (like
+  Hawke's booklet charts, but for your rifle).
+- **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and wind; or GPS
+  altitude with no signal; or type it in. Wind by clock face (12 = from the target). Slope by
+  rangefinder angle or the phone's tilt sensor.
+- **Setup**: rifle speed, scope, scope height, zero, pellet/slug, quarry energy minimum, profiles,
+  backup.
+- **Check**: the paper-checking steps, and tools to true the speed or BC from a group, measure the
+  reticle at your magnification and work out the scope height.
+
+## Before trusting it on game
+
+Three inputs are estimates until you check them:
+
+1. **Muzzle speed** (275 m/s with JSB Exact Jumbo 15.89 gr ≈ Gamo's 40 J rating). Without a
+   chronograph, shoot a group at 45-55 m and let Check → "True the trajectory" set the speed.
+2. **Scope height** (5.0 cm default). Measure it (Check tab).
+3. **Reticle at your magnification**: the AMX dots are 1 mrad apart only at exactly 10×. Check the
+   power you hunt at (Check tab).
+
+## How it calculates
+
+- Point-mass (3-DOF) trajectory, 4th-order Runge-Kutta, 0.2 ms steps.
+- Drag: ChairGun **GA** (diabolo pellets), **G1**, **G7**, **RA4**, or your own Mach/Cd table.
+  A BC is only valid with the table it was measured in, so every library entry carries both.
+  Tables use monotone cubic interpolation.
+- Air: moist-air density from temperature, **station** pressure and humidity; speed of sound from
+  temperature. Sea-level (QNH) pressure is converted with the ICAO standard atmosphere.
+- Zero: the bore angle that puts the pellet on the line of sight at the zero distance, in today's
+  conditions or your zeroing conditions if set.
+- Slope: the whole trajectory is flown at the slope angle; the scope height stays square to the bore.
+- Wind: full 3D wind vector (head/tail components change the drop too).
+- Reticle: second-focal-plane subtension = 1 mrad × 10 / magnification (Hawke AMX booklet), or your
+  measured value.
+- Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
+
+## Validation (`npm test`, 782 checks)
+
+| Check | Result |
+|---|---|
+| Exact vacuum solution (closed form) | bore angle and drop match to 1e-9 |
+| py-ballisticcalc 3.1.1 (open-source solver, RK4), 8 cases: GA, G1, G7, RA4, humid air, wind, ±20-30° slopes, to 150 m | drop within 0.015 cm, speed within 0.03 m/s, time within 0.5 ms |
+| Hawke AMX reticle booklet (13220), 4 published holdover charts (.22 and .177, 16 J and 12 ft-lb) | every AMX aim-point distance within the charts' 1 m / 1 yd rounding with GA (G1 cannot match) |
+| PelletArc web calculator (GA), its default example to 35 m | drop within 0.05 cm, hold within 0.01 mil; its speeds run 0.5-1.5 m/s lower |
+| Truing round trips, wind symmetry, lag rule, reticle maths, wording and signs | pass |
+
+Notes: JBM's online calculators have been retired, so py-ballisticcalc (validated against JBM by
+its authors) stands in. On slopes py-ballisticcalc places the scope vertically above the bore;
+this app keeps it square to the bore as on the rifle. The test maps that known h·(1 − cos θ) offset.
+
+Regenerate the reference data with `tools/pybc_ref.py` (needs `pip install py-ballisticcalc`).
+
+## Sources
+
+- Gamo Coyote PCP owner's manual (gamo.com): .22 = 30 ft-lb (40 J), 25 shots at 232 bar, 10.8 mm dovetail.
+- Hawke Airmax 30 SF Compact 6-24x50 AMX IR product page and AMX reticle booklet (hawkeoptics.com):
+  dots 1 MRAD apart at 10×, bars at 0.5-4.5 MRAD (0.33/1/2/3/4 MRAD wide), dots 0.22 MRAD,
+  hollow posts from 5 to 10 MRAD.
+- GA drag table: ChairGun "GA retardation table for Diabolo Airgun Pellet", exported from Strelok
+  Pro and posted on AirgunNation (2019). G1/G7/RA4: standard BRL/JBM tables as shipped with
+  py-ballisticcalc.
+- Pellet and slug BCs: H&N product pages (H&N does not state the drag model); JSB values are
+  starting estimates to true on paper.
+- Energy minimums: Pyramyd AIR game guide (8 ft-lb under 2 lb, 10 ft-lb for 2-20 lb game) and
+  Airgun Depot hunting guidelines; applied at the target, which is the cautious reading.
+- Weather: Open-Meteo (free, no key). The phone's position is rounded to about 1 km before it is
+  sent; nothing else leaves the phone.
