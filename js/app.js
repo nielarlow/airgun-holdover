@@ -2,7 +2,7 @@ import * as B from './ballistics.js';
 import { SCOPES, PROJECTILES, QUARRY, DEFAULT_PROFILE, CHART_DEFAULT } from './data.js';
 import { reticleSVG, describeVertical, describeHorizontal } from './reticle.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const KEY = 'holdover.v1';
 const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.').replace('−', '-')); return Number.isFinite(n) ? n : NaN; };
@@ -231,6 +231,10 @@ function renderShoot() {
   const mags = [...new Set([sc.min, 8, 10, 12, 16, 20, sc.max].filter(x => x >= sc.min && x <= sc.max))].sort((a, b) => a - b);
   if (!sc.ffp && sc.min !== sc.max) {
     html += `<div class="magrow">Hold at other powers: ${mags.map(mg => `<span class="${Math.abs(mg - p.mag) < 0.01 ? 'cur' : ''}">${mg}× ${fx(r.holdMrad / mpm(p, mg), 1)}</span>`).join('')}</div>`;
+  }
+  const c0 = S.cond;
+  if (c0.source === 'manual' && c0.pMode === 'alt' && !(num(c0.altM) > 0)) {
+    html = `<div class="banner warn"><b>Using sea-level air.</b> Get today's weather, or enter your altitude: at 1,400 m the air is about 15 % thinner, which changes long holds.<br><button class="btn" type="button" data-go="weather">Weather and altitude</button></div>` + html;
   }
   const notes = [];
   if (!p.speedTrued) notes.push(`Speed ${vStr(p.v0)} is an <b>estimate</b>: past about 30 m the holds can be several cm out until you true it on paper.`);
