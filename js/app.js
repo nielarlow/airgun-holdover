@@ -8,7 +8,7 @@ import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
 import { dialClicks, focusSetting } from './scopeset.js';
 
-const VERSION = '2.0.1';
+const VERSION = '2.0.2';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -330,18 +330,21 @@ function renderShoot() {
   const k = 10 / (R * m); // reticle marks per cm at this range and power
   const kzCm = a ? (zone === 'heart' ? a.heart : a.head) : 0;
   const boxW = $('reticleBox').getBoundingClientRect().width || 300;
-  const fitsZoom = Math.abs(vMarks) < 5.2 && Math.abs(hMarks) < 5.2;
-  const small = !!a && kzCm * k * boxW / (2 * 15.2) < 24; // kill zone under 24 px across in the full view
-  const zoom = (S.zoomPref == null ? small : S.zoomPref) && fitsZoom;
+  // Small kill zones zoom the centre until the zone is about 24 px across (at least 2.5x), keeping the aim point in view.
+  const FULL = 15.2, kzPx = kzCm * k * boxW / (2 * FULL);
+  const aimMax = Math.max(Math.abs(vMarks), Math.abs(hMarks));
+  const want = S.zoomPref == null ? !!a && kzPx < 24 : S.zoomPref;
+  const viewR = Math.max(FULL / Math.max(2.5, kzPx > 0 ? 24 / kzPx : 2.5), aimMax + 1.6, 2.4);
+  const zoom = want && viewR < FULL * 0.8;
+  const factor = Math.round(FULL / viewR * 2) / 2;
   lastZoom = zoom;
-  reticle.setZoom(zoom);
+  reticle.setZoom(zoom ? viewR : false);
   const zb = $('zoomBtn');
   zb.setAttribute('aria-pressed', String(zoom));
-  zb.setAttribute('aria-label', zoom ? 'Show the whole reticle' : 'Zoom in on the centre');
-  zb.innerHTML = icon(zoom ? 'magnifying-glass-minus' : 'magnifying-glass-plus');
-  zb.hidden = !fitsZoom;
-  $('zoomTag').hidden = !zoom;
-  $('zoomTag').textContent = `Centre ×${fx(15.2 / 6.2, 1)}`;
+  zb.setAttribute('aria-label', zoom ? `Zoomed ${fx(factor, 1)} times on the centre; show the whole reticle` : 'Zoom in on the centre');
+  zb.innerHTML = zoom ? `<span>×${factor % 1 ? fx(factor, 1) : factor}</span>` : icon('magnifying-glass-plus');
+  zb.hidden = !zoom && aimMax + 1.6 >= FULL * 0.8;
+  $('zoomTag').hidden = true;
   let animal = null, spread = null;
   if (a) {
     const geo = animalGeometry(a, S.target.pose);
@@ -352,7 +355,7 @@ function renderShoot() {
   reticle.update({ aimX: -hMarks, aimY: vMarks, cmToMarks: k, animal, spread });
   const pxPerCm = k * boxW / (2 * reticle.R);
   const L = niceBar(pxPerCm);
-  $('plZone').innerHTML = a ? `<b>${zone === 'heart' ? 'Heart-lung' : 'Head'}</b>${fx(kzCm, 1)} cm` : '<b>Aim ring</b>';
+  $('plZone').innerHTML = a ? `<b><i class="kzsw" aria-hidden="true"></i>${zone === 'heart' ? 'Heart-lung' : 'Head'}</b>${fx(kzCm, 1)} cm` : '<b>Aim ring</b>';
   $('plSpread').innerHTML = a ? `<b><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"/></svg>${Math.round(S.shotCheck.threshold * 100)} %</b>of shots` : '';
   $('plScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
   $('plScale').setAttribute('aria-label', `Scale bar: ${L} centimetres at ${fx(R, 0)} m`);

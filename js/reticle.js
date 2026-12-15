@@ -60,9 +60,10 @@ export class ReticleView {
     this.lastAnimalKey = '';
   }
 
+  // z: false for the whole reticle, true for the classic 2.5x centre, or the half-width to show in reticle marks
   setZoom(z) {
-    this.zoom = !!z;
-    const R = this.zoom ? 6.2 : 15.2;
+    const R = typeof z === 'number' ? Math.max(1.6, Math.min(15.2, z)) : z ? 6.2 : 15.2;
+    this.zoom = R < 15.2;
     this.R = R;
     this.svg.setAttribute('viewBox', `${-R} ${-R} ${2 * R} ${2 * R}`);
   }
@@ -82,8 +83,8 @@ export class ReticleView {
     this.aim.style.transform = `translate(${f(cx)}px, ${f(cy)}px)`;
     this.off.textContent = off ? 'off the reticle' : '';
     this.off.setAttribute('x', f(cx));
-    this.off.setAttribute('y', f(cy - (this.zoom ? 0.9 : 1.6)));
-    this.off.setAttribute('font-size', this.zoom ? 0.5 : 1);
+    this.off.setAttribute('y', f(cy - this.R * 0.105));
+    this.off.setAttribute('font-size', f(this.R / 15.2));
 
     const k = cmToMarks;
     const hasAnimal = !!(animal && animal.geo && k > 0);

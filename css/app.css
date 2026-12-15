@@ -18,7 +18,7 @@
   --glass-0: #FAF8F1; --glass-1: #EFEBDF; --glass-2: #C9C3B1; --scope-bg: #1C2620;
   --ret-ink: #161B17; --ret-ir: #C3262A;
   --animal-fill: rgb(82 107 80 / .5); --animal-line: #34483A;
-  --kz-fill: rgb(214 200 169 / .78); --kz-line: #34483A; --spread: #526B50; --mount: #D6C8A9; --mount-ink: #2C3D31;
+  --kz-fill: rgb(214 200 169 / .78); --kz-line: #34483A; --spread: #526B50; --spread-key: #526B50; --mount: #D6C8A9; --mount-ink: #2C3D31;
   --shadow: 0 1px 2px rgb(52 72 58 / .10), 0 6px 20px rgb(52 72 58 / .10);
   --font: 'Libre Franklin', -apple-system, 'Segoe UI', Roboto, sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -36,7 +36,7 @@
   --glass-0: #D9D4C5; --glass-1: #C9C3B2; --glass-2: #8E8979; --scope-bg: #0E1410;
   --ret-ink: #121512; --ret-ir: #B32025;
   --animal-fill: rgb(52 72 58 / .55); --animal-line: #1E2A22;
-  --kz-fill: rgb(245 243 235 / .72); --kz-line: #1E2A22; --spread: #3E5A3C; --mount: #26342B; --mount-ink: #F5F3EB;
+  --kz-fill: rgb(245 243 235 / .72); --kz-line: #1E2A22; --spread: #3E5A3C; --spread-key: #B9C7B0; --mount: #26342B; --mount-ink: #F5F3EB;
   --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .28);
 }
 @media (prefers-color-scheme: dark) {
@@ -50,7 +50,7 @@
     --glass-0: #D9D4C5; --glass-1: #C9C3B2; --glass-2: #8E8979; --scope-bg: #0E1410;
     --ret-ink: #121512; --ret-ir: #B32025;
     --animal-fill: rgb(52 72 58 / .55); --animal-line: #1E2A22;
-    --kz-fill: rgb(245 243 235 / .72); --kz-line: #1E2A22; --spread: #3E5A3C; --mount: #26342B; --mount-ink: #F5F3EB;
+    --kz-fill: rgb(245 243 235 / .72); --kz-line: #1E2A22; --spread: #3E5A3C; --spread-key: #B9C7B0; --mount: #26342B; --mount-ink: #F5F3EB;
     --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 24px rgb(0 0 0 / .28);
   }
 }
@@ -163,11 +163,13 @@ body.shoot #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 11
 .pl-br { bottom: 12px; right: 14px; text-align: right; font-weight: 700; }
 .pl-bl { bottom: 8px; left: 8px; }
 .pl-tr b { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.kzsw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--kz-fill); border: 1px solid var(--kz-line); margin-right: 5px; vertical-align: -1px; }
 .pl-tr svg { width: 16px; height: 16px; display: block; flex: none; }
-.pl-tr svg circle { fill: none; stroke: var(--spread); stroke-width: 2; stroke-dasharray: 3.2 2.4; }
+.pl-tr svg circle { fill: none; stroke: var(--spread-key); stroke-width: 2; stroke-dasharray: 3.2 2.4; }
 .pl-br i { display: block; height: 7px; margin: 0 0 2px auto; border: 2px solid var(--mount-ink); border-top: 0; min-width: 6px; }
 .zoomfab { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgb(44 61 49 / .3); background: var(--raised); color: var(--ink); display: grid; place-items: center; padding: 0; }
 .zoomfab .ic { width: 22px; height: 22px; }
+.zoomfab span { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
 .zoomfab[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .zoomtag { position: absolute; left: 58px; bottom: 19px; z-index: 1; font-size: 13px; font-weight: 800; color: var(--mount-ink); }
 .reticle { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--scope-bg);
@@ -184,7 +186,7 @@ body.shoot .reticle { width: min(100%, 360px, max(220px, calc(100vh - 462px))); 
 .animal-shape { fill: var(--animal-fill); stroke: var(--animal-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
 .animal-shape * { vector-effect: non-scaling-stroke; }
 .animal-shape .detail { fill: var(--animal-line); stroke: none; }
-.killzone { fill: var(--kz-fill); stroke: var(--kz-line); stroke-width: 2px; }
+.killzone { fill: var(--kz-fill); stroke: var(--kz-line); stroke-width: 1px; stroke-opacity: .7; }
 .spread { fill: none; stroke: var(--spread); stroke-width: 1.6px; stroke-dasharray: 4 3; }
 .aimring circle { fill: none; stroke: var(--accent); stroke-width: 2.4px; }
 .aimring .aimdot { fill: var(--accent); stroke: none; }
