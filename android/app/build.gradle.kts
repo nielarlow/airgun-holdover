@@ -10,7 +10,7 @@ val webRoot = rootProject.projectDir.parentFile
 val webAssets = layout.buildDirectory.dir("generated/webassets").get().asFile
 val syncWeb = tasks.register<Sync>("syncWeb") {
     from(webRoot) {
-        include("index.html", "manifest.webmanifest", "css/**", "js/**", "icons/**")
+        include("index.html", "target.html", "manifest.webmanifest", "css/**", "js/**", "icons/**", "fonts/**")
     }
     into(File(webAssets, "www"))
 }
@@ -29,8 +29,8 @@ android {
         applicationId = "com.niel.holdover"
         minSdk = 24
         targetSdk = 36
-        versionCode = 120
-        versionName = "1.2.0"
+        versionCode = 200
+        versionName = "2.0.0"
     }
 
     signingConfigs {

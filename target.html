@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holdover measuring target</title>
+<style>
+  @font-face { font-family: 'Libre Franklin'; src: url('fonts/LibreFranklin-latin.woff2') format('woff2'); font-weight: 400 800; }
+  :root { --forest: #34483A; --ivory: #F5F3EB; --sand: #D6C8A9; }
+  html, body { margin: 0; background: #E9E4D6; font-family: 'Libre Franklin', system-ui, sans-serif; color: #1E2A22; }
+  .bar { position: sticky; top: 0; display: flex; gap: 8px; align-items: center; padding: 10px 14px; background: var(--ivory); border-bottom: 1px solid #D3CDBC; z-index: 2; }
+  .bar p { margin: 0; flex: 1; font-size: 14px; color: #4E654C; }
+  .bar button { min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; font: 700 16px 'Libre Franklin', sans-serif; color: #2C3D31; }
+  .bar button.primary { background: var(--forest); color: var(--ivory); border-color: var(--forest); }
+  .wrap { padding: 16px; display: flex; justify-content: center; }
+  .page { flex: none; width: 210mm; height: 297mm; background: #fff; position: relative; box-shadow: 0 2px 10px rgb(0 0 0 / .15); }
+  .abs { position: absolute; }
+  .title { left: 25mm; top: 12mm; font-size: 6mm; font-weight: 800; letter-spacing: -0.02em; }
+  .fields { left: 25mm; top: 21mm; font-size: 3.6mm; color: #333; word-spacing: 1mm; }
+  .grid { left: 25mm; top: 40mm; width: 160mm; height: 160mm;
+    background-image: linear-gradient(#e3e3e3 0.25mm, transparent 0.25mm), linear-gradient(90deg, #e3e3e3 0.25mm, transparent 0.25mm);
+    background-size: 10mm 10mm; background-position: -0.125mm -0.125mm; }
+  .mark { width: 14mm; height: 14mm; background: #000; transform: translate(-7mm, -7mm); }
+  .mark::before { content: ''; position: absolute; left: 3.5mm; top: 3.5mm; width: 7mm; height: 7mm; background: #fff; }
+  .mark::after { content: ''; position: absolute; left: 5.75mm; top: 5.75mm; width: 2.5mm; height: 2.5mm; border-radius: 50%; background: #000; }
+  .num { font-size: 4.5mm; font-weight: 800; transform: translate(-50%, -50%); }
+  .bull { left: 105mm; top: 120mm; width: 26mm; height: 26mm; border-radius: 50%; background: #000; transform: translate(-13mm, -13mm); }
+  .bull::before { content: ''; position: absolute; left: 10mm; top: 10mm; width: 6mm; height: 6mm; border-radius: 50%; background: #fff; }
+  .hair { background: #000; }
+  .ruler { left: 55mm; top: 215mm; width: 100mm; height: 6mm; border-bottom: 0.4mm solid #000; }
+  .tick { position: absolute; bottom: 0; width: 0.35mm; background: #000; }
+  .rtext { left: 25mm; top: 226mm; width: 160mm; font-size: 3.4mm; line-height: 1.45; color: #222; }
+  .foot { left: 25mm; top: 280mm; font-size: 3mm; color: #555; }
+  /* on a phone the preview is shrunk to fit; zoom shrinks the layout too, so nothing spills over */
+  @media screen and (max-width: 840px) { .page { zoom: var(--fit, 0.45); } }
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    html, body { background: #fff; }
+    .bar { display: none; }
+    .wrap { padding: 0; display: block; }
+    .page { box-shadow: none; zoom: 1 !important; margin: 0 !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <button type="button" id="back">Back</button>
+    <p>Print at 100 %, no "fit to page". Then check the 100 mm bar with a ruler.</p>
+    <button type="button" class="primary" id="print">Print</button>
+  </div>
+  <div class="wrap"><div class="page" id="page">
+    <div class="abs title">Holdover measuring target</div>
+    <div class="abs fields">Distance ______ m &nbsp; Power ____× &nbsp; Pellet ____________________ &nbsp; Date __________</div>
+    <div class="abs grid"></div>
+    <div class="abs hair" style="left:25mm;top:119.85mm;width:160mm;height:0.3mm"></div>
+    <div class="abs hair" style="left:104.85mm;top:40mm;width:0.3mm;height:160mm"></div>
+    <div class="abs bull"></div>
+    <div class="abs mark" style="left:25mm;top:40mm"></div>
+    <div class="abs mark" style="left:185mm;top:40mm"></div>
+    <div class="abs mark" style="left:185mm;top:200mm"></div>
+    <div class="abs mark" style="left:25mm;top:200mm"></div>
+    <div class="abs num" style="left:25mm;top:31mm">1</div>
+    <div class="abs num" style="left:185mm;top:31mm">2</div>
+    <div class="abs num" style="left:185mm;top:209mm">3</div>
+    <div class="abs num" style="left:25mm;top:209mm">4</div>
+    <div class="abs ruler" id="ruler"></div>
+    <div class="abs rtext">The four marker centres form a square 160 mm on each side, centred on the bull. The bar above must measure exactly 100 mm. If it does not, the printer scaled the page: measure from the centre of marker 1 to the centre of marker 2 and type that in the app as the square size. Photograph the target square on, in even light, with all four markers in the frame.</div>
+    <div class="abs foot">Holdover. Shoot 5 or more shots per group with the crosshair centre on the bull, or note your hold.</div>
+  </div></div>
+<script>
+  {
+    const ruler = document.getElementById('ruler');
+    for (let mm = 0; mm <= 100; mm++) {
+      const t = document.createElement('div');
+      t.className = 'tick';
+      t.style.left = mm + 'mm';
+      t.style.height = (mm % 10 === 0 ? 6 : mm % 5 === 0 ? 4 : 2.5) + 'mm';
+      ruler.appendChild(t);
+    }
+    const fit = () => {
+      const w = Math.min(window.innerWidth - 32, 800);
+      const pagePx = 210 * 96 / 25.4;
+      document.documentElement.style.setProperty('--fit', Math.min(1, w / pagePx).toFixed(3));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    document.getElementById('print').addEventListener('click', () => {
+      if (window.AndroidHost && window.AndroidHost.print) window.AndroidHost.print(); else window.print();
+    });
+    document.getElementById('back').addEventListener('click', () => {
+      if (history.length > 1) history.back(); else location.href = 'index.html#check';
+    });
+  }
+</script>
+</body>
+</html>

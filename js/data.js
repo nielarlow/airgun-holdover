@@ -89,6 +89,8 @@ export const DEFAULT_PROFILE = {
   scopeId: 'h13220',
   mag: 10,
   sightHeightCm: 5.0,
+  sfUnit: 'yd',        // the Airmax side-focus wheel is printed in yards
+  sfMarks: '',         // the user's own wheel marks, 'metres = reading' per line
   zeroM: 20,
   v0: 275,
   projectileId: 'jsb-ej-1589',

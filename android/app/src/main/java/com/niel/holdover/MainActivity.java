@@ -4,12 +4,15 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.view.View;
@@ -18,6 +21,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -41,11 +45,14 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START = "https://" + HOST + "/assets/www/index.html";
     private static final int REQ_LOCATION = 7;
+    private static final int REQ_FILE = 8;
 
     private WebView web;
     private FrameLayout root;
     private GeolocationPermissions.Callback pendingGeo;
     private String pendingGeoOrigin;
+    private ValueCallback<Uri[]> fileCallback;
+    private Uri cameraUri;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,7 +72,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
+        s.setAllowContentAccess(true); // the photo of a target comes back from the camera or gallery as a content:// file
         s.setTextZoom(100); // same layout as in the browser, whatever the system font size
         web.addJavascriptInterface(new Host(), "AndroidHost");
 
@@ -82,7 +89,8 @@ public class MainActivity extends Activity {
                     headers.put("Cache-Control", "no-cache");
                     headers.put("Access-Control-Allow-Origin", "*");
                     String mime = mimeOf(asset);
-                    return new WebResourceResponse(mime, mime.startsWith("image/") ? null : "utf-8", 200, "OK", headers, in);
+                    boolean text = mime.startsWith("text/") || mime.startsWith("application/json") || mime.startsWith("application/manifest");
+                    return new WebResourceResponse(mime, text ? "utf-8" : null, 200, "OK", headers, in);
                 } catch (IOException e) {
                     return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, null);
                 }
@@ -105,6 +113,12 @@ public class MainActivity extends Activity {
                 pendingGeoOrigin = origin;
                 requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOCATION);
             }
+
+            /** "Take or choose the photo" when measuring a group: the camera, or a photo from the gallery. */
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                return chooseFile(callback, params);
+            }
         });
 
         if (Build.VERSION.SDK_INT >= 33) {
@@ -113,6 +127,85 @@ public class MainActivity extends Activity {
         }
 
         if (state == null || web.restoreState(state) == null) web.loadUrl(START);
+    }
+
+    /**
+     * Offers the camera and the gallery. The camera writes straight into Pictures/Holdover through a MediaStore entry
+     * (Android 10+, no storage or camera permission needed: the app never declares CAMERA, so the camera app takes the photo).
+     */
+    private boolean chooseFile(ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
+        if (fileCallback != null) fileCallback.onReceiveValue(null);
+        fileCallback = callback;
+        dropCameraUri();
+        Intent pick;
+        try { pick = params.createIntent(); } catch (Exception e) { pick = null; }
+        if (pick == null) pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        Intent chooser = Intent.createChooser(pick, "Photo of the target");
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                if (cam.resolveActivity(getPackageManager()) != null) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Images.Media.DISPLAY_NAME, "holdover-target-" + System.currentTimeMillis() + ".jpg");
+                    v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+                    v.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Holdover");
+                    cameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+                    if (cameraUri != null) {
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    }
+                }
+            } catch (Exception e) {
+                dropCameraUri();
+            }
+        }
+        try {
+            startActivityForResult(chooser, REQ_FILE);
+            return true;
+        } catch (Exception e) {
+            fileCallback = null;
+            dropCameraUri();
+            return false;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_FILE) return;
+        Uri[] result = null;
+        if (resultCode == RESULT_OK) {
+            Uri picked = data != null ? data.getData() : null;
+            if (picked == null && data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                picked = data.getClipData().getItemAt(0).getUri();
+            }
+            if (picked != null && !picked.equals(cameraUri)) {
+                result = new Uri[]{picked};
+                dropCameraUri();
+            } else if (cameraUri != null && hasContent(cameraUri)) {
+                result = new Uri[]{cameraUri};
+                cameraUri = null; // keep the photo in the gallery
+            }
+        }
+        if (result == null) dropCameraUri();
+        if (fileCallback != null) fileCallback.onReceiveValue(result);
+        fileCallback = null;
+    }
+
+    private boolean hasContent(Uri u) {
+        try (InputStream in = getContentResolver().openInputStream(u)) {
+            return in != null && in.read() != -1;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Removes the empty gallery entry made for the camera when no photo was taken. */
+    private void dropCameraUri() {
+        if (cameraUri == null) return;
+        try { getContentResolver().delete(cameraUri, null, null); } catch (Exception ignored) { }
+        cameraUri = null;
     }
 
     /** Back steps through the app's tabs, then closes. */
@@ -219,6 +312,8 @@ public class MainActivity extends Activity {
         if (p.endsWith(".js") || p.endsWith(".mjs")) return "text/javascript";
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".woff2")) return "font/woff2";
         if (p.endsWith(".svg")) return "image/svg+xml";
         if (p.endsWith(".json")) return "application/json";
         if (p.endsWith(".webmanifest")) return "application/manifest+json";
@@ -241,8 +336,8 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
                 if (pm != null && web != null) {
-                    pm.print("Holdover chart", web.createPrintDocumentAdapter("Holdover chart"),
-                            new PrintAttributes.Builder().build());
+                    String name = web.getTitle() != null && !web.getTitle().isEmpty() ? web.getTitle() : "Holdover";
+                    pm.print(name, web.createPrintDocumentAdapter(name), new PrintAttributes.Builder().build());
                 }
             });
         }

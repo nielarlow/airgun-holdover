@@ -4,3 +4,4 @@ __pycache__/
 *.pyc
 install-qr.png
 Holdover-*.apk
+.impeccable/review/

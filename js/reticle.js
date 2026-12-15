@@ -1,91 +1,144 @@
-// Draws the Hawke AMX reticle (geometry from Hawke's AMX booklet) as SVG, in reticle units
-// (1 unit = the gap between dots), with a marker where the target should sit.
+// The Hawke AMX reticle (geometry from Hawke's AMX booklet) drawn in reticle units
+// (1 unit = the gap between dots), with an overlay that places the animal, its kill zone and the
+// shot spread where the hold puts them. The reticle is built once; the overlay moves by transform
+// so it can glide between holds (plan 003) and track the finger exactly while dragging.
 import { AMX } from './data.js';
 
+const NS = 'http://www.w3.org/2000/svg';
 const f = n => (Math.round(n * 1000) / 1000).toString();
+const el = (tag, attrs = {}, html = '') => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (html) e.innerHTML = html;
+  return e;
+};
 
-export function reticleSVG({ aimX = null, aimY = null, zoom = false, illum = true } = {}) {
-  const R = zoom ? 6.2 : 15.2;
-  const ink = '#141414';
-  const red = illum ? '#d81f26' : ink;
-  const parts = [];
-  // glass
-  parts.push(`<rect x="${-R}" y="${-R}" width="${2 * R}" height="${2 * R}" fill="#0b0d0c"/>`);
-  parts.push(`<circle r="${zoom ? R * 1.5 : 14.6}" fill="url(#glass)"/>`);
-  // fine crosshair (illuminated in the IR version)
+function reticleMarkup() {
   const L = AMX.lineEnd;
-  parts.push(`<g stroke="${red}" stroke-width="1.3" vector-effect="non-scaling-stroke" fill="none">` +
-    `<line x1="${-L}" y1="0" x2="${L}" y2="0" vector-effect="non-scaling-stroke"/>` +
-    `<line x1="0" y1="${-L}" x2="0" y2="${L}" vector-effect="non-scaling-stroke"/>` +
-    AMX.bars.map(([y, w]) => `<line x1="${f(-w / 2)}" y1="${y}" x2="${f(w / 2)}" y2="${y}" vector-effect="non-scaling-stroke"/>`).join('') +
-    `</g>`);
-  // dots
-  const rDot = Math.max(AMX.dotDia / 2, zoom ? 0.11 : 0.16);
+  const ns = ' vector-effect="non-scaling-stroke"';
+  const lines = `<line x1="${-L}" y1="0" x2="${L}" y2="0"${ns}/><line x1="0" y1="${-L}" x2="0" y2="${L}"${ns}/>` +
+    AMX.bars.map(([y, w]) => `<line x1="${f(-w / 2)}" y1="${y}" x2="${f(w / 2)}" y2="${y}"${ns}/>`).join('');
   const dots = [];
-  for (const d of AMX.dots) for (const [x, y] of [[d, 0], [-d, 0], [0, d], [0, -d]]) dots.push(`<circle cx="${x}" cy="${y}" r="${rDot}"/>`);
-  parts.push(`<g fill="${red}">${dots.join('')}</g>`);
-  // hollow posts, segmented every unit
+  for (const d of AMX.dots) for (const [x, y] of [[d, 0], [-d, 0], [0, d], [0, -d]]) dots.push(`<circle cx="${x}" cy="${y}" r="0.15"/>`);
   const w = AMX.postWidth / 2, a = AMX.postStart, b = AMX.postEnd;
-  const post = [];
-  const seg = [];
-  post.push(`<rect x="${a}" y="${-w}" width="${b - a}" height="${2 * w}"/>`, `<rect x="${-b}" y="${-w}" width="${b - a}" height="${2 * w}"/>`);
-  post.push(`<rect x="${-w}" y="${a}" width="${2 * w}" height="${b - a}"/>`, `<rect x="${-w}" y="${-b}" width="${2 * w}" height="${b - a}"/>`);
+  const posts = [`<rect x="${a}" y="${-w}" width="${b - a}" height="${2 * w}"${ns}/>`, `<rect x="${-b}" y="${-w}" width="${b - a}" height="${2 * w}"${ns}/>`,
+    `<rect x="${-w}" y="${a}" width="${2 * w}" height="${b - a}"${ns}/>`, `<rect x="${-w}" y="${-b}" width="${2 * w}" height="${b - a}"${ns}/>`];
   for (let k = a + 1; k < b; k++) {
-    seg.push(`<line x1="${k}" y1="${-w}" x2="${k}" y2="${w}"/>`, `<line x1="${-k}" y1="${-w}" x2="${-k}" y2="${w}"/>`);
-    seg.push(`<line x1="${-w}" y1="${k}" x2="${w}" y2="${k}"/>`, `<line x1="${-w}" y1="${-k}" x2="${w}" y2="${-k}"/>`);
+    posts.push(`<line x1="${k}" y1="${-w}" x2="${k}" y2="${w}"${ns}/>`, `<line x1="${-k}" y1="${-w}" x2="${-k}" y2="${w}"${ns}/>`,
+      `<line x1="${-w}" y1="${k}" x2="${w}" y2="${k}"${ns}/>`, `<line x1="${-w}" y1="${-k}" x2="${w}" y2="${-k}"${ns}/>`);
   }
-  parts.push(`<g stroke="${ink}" stroke-width="1.3" fill="none">${post.map(p => p.replace('/>', ' vector-effect="non-scaling-stroke"/>')).join('')}${seg.map(p => p.replace('/>', ' vector-effect="non-scaling-stroke"/>')).join('')}</g>`);
-  // aim marker: where the TARGET should sit in the reticle
-  if (aimX !== null && aimY !== null && Number.isFinite(aimX) && Number.isFinite(aimY)) {
-    const lim = R - 0.9;
+  return `<g class="ret-ir">${lines}</g><g class="ret-dots">${dots.join('')}</g><g class="ret-posts">${posts.join('')}</g>`;
+}
+
+export class ReticleView {
+  constructor(host) {
+    this.host = host;
+    this.zoom = false;
+    const svg = el('svg', { class: 'reticle-svg', role: 'img', 'aria-label': 'Your AMX reticle with the target placed where the hold puts it' });
+    svg.innerHTML = `<defs><radialGradient id="glass" cx="50%" cy="46%" r="54%"><stop offset="0" class="g0"/><stop offset="0.72" class="g1"/><stop offset="1" class="g2"/></radialGradient>
+      <clipPath id="view"><circle r="14.6"/></clipPath></defs>
+      <rect class="ret-bg" x="-40" y="-40" width="80" height="80"/>
+      <circle class="ret-glass" r="14.6" fill="url(#glass)"/>`;
+    this.svg = svg;
+    const clip = el('g', { 'clip-path': 'url(#view)' });
+    this.aim = el('g', { class: 'aimgroup' });
+    this.animal = el('g', { class: 'animal' });
+    this.animalInner = el('g', { class: 'animal-shape' });
+    this.animal.appendChild(this.animalInner);
+    this.spread = el('ellipse', { class: 'spread', rx: 1, ry: 1, 'vector-effect': 'non-scaling-stroke' });
+    this.kz = el('circle', { class: 'killzone', r: 1, 'vector-effect': 'non-scaling-stroke' });
+    this.ring = el('g', { class: 'aimring' }, '<circle r="0.5" vector-effect="non-scaling-stroke"/><circle r="0.09" class="aimdot"/>');
+    this.aim.append(this.animal, this.kz, this.spread, this.ring);
+    clip.appendChild(this.aim);
+    this.ret = el('g', { class: 'reticle-lines' }, reticleMarkup());
+    clip.appendChild(this.ret);
+    svg.appendChild(clip);
+    this.off = el('text', { class: 'offlabel', 'text-anchor': 'middle' });
+    svg.appendChild(this.off);
+    host.appendChild(svg);
+    this.setZoom(false);
+    this.lastAnimalKey = '';
+  }
+
+  setZoom(z) {
+    this.zoom = !!z;
+    const R = this.zoom ? 6.2 : 15.2;
+    this.R = R;
+    this.svg.setAttribute('viewBox', `${-R} ${-R} ${2 * R} ${2 * R}`);
+  }
+
+  setDragging(d) { this.host.classList.toggle('dragging', !!d); }
+
+  /*
+   aimX, aimY: where the target sits, in reticle marks (x right, y down).
+   cmToMarks:  marks per centimetre at this range and magnification.
+   animal:     null, or { geo, zone: 'head'|'heart', killCm, key }
+   spread:     null, or { rx, ry } in cm (the threshold ellipse semi-axes)
+  */
+  update({ aimX, aimY, cmToMarks, animal, spread }) {
+    const lim = this.R - 0.8;
     const off = Math.abs(aimX) > lim || Math.abs(aimY) > lim;
     const cx = Math.max(-lim, Math.min(lim, aimX)), cy = Math.max(-lim, Math.min(lim, aimY));
-    const rr = zoom ? 0.32 : 0.55;
-    parts.push(`<g class="aim" stroke="#00b3ff" fill="none" stroke-width="2.4">` +
-      `<circle cx="${f(cx)}" cy="${f(cy)}" r="${rr}" vector-effect="non-scaling-stroke"/>` +
-      `<circle cx="${f(cx)}" cy="${f(cy)}" r="${rr * 2.1}" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>` +
-      `</g>`);
-    if (off) parts.push(`<text x="${f(cx)}" y="${f(cy - rr * 2.6)}" fill="#00b3ff" font-size="${zoom ? 0.55 : 1.1}" text-anchor="middle" font-family="system-ui">off reticle</text>`);
+    this.aim.style.transform = `translate(${f(cx)}px, ${f(cy)}px)`;
+    this.off.textContent = off ? 'off the reticle' : '';
+    this.off.setAttribute('x', f(cx));
+    this.off.setAttribute('y', f(cy - (this.zoom ? 0.9 : 1.6)));
+    this.off.setAttribute('font-size', this.zoom ? 0.5 : 1);
+
+    const k = cmToMarks;
+    const hasAnimal = !!(animal && animal.geo && k > 0);
+    this.animal.style.display = hasAnimal ? '' : 'none';
+    this.kz.style.display = hasAnimal ? '' : 'none';
+    this.ring.style.display = hasAnimal ? 'none' : '';
+    if (hasAnimal) {
+      const g = animal.geo;
+      if (animal.key !== this.lastAnimalKey) {
+        const [ox, oy] = g.origin;
+        this.animalInner.innerHTML = g.kind === 'side'
+          ? `<g transform="scale(${g.unitScale}) translate(${-ox} ${-oy})">${g.markup}</g>`
+          : g.markup;
+        this.lastAnimalKey = animal.key;
+      }
+      const z = animal.zone === 'heart' ? g.heart : g.head;
+      this.animal.style.transform = `scale(${f(k * 1000) / 1000}) translate(${f(-z[0])}px, ${f(-z[1])}px)`;
+      const r = Math.max(0.03, animal.killCm / 2 * k);
+      this.kz.style.transform = `scale(${f(r * 1000) / 1000})`;
+    }
+    if (spread && k > 0 && spread.rx > 0) {
+      this.spread.style.display = '';
+      this.spread.style.transform = `scale(${f(Math.max(0.02, spread.rx * k))}, ${f(Math.max(0.02, spread.ry * k))})`;
+    } else this.spread.style.display = 'none';
   }
-  return `<svg viewBox="${-R} ${-R} ${2 * R} ${2 * R}" role="img" aria-label="Hawke AMX reticle with the aim point marked" preserveAspectRatio="xMidYMid meet">` +
-    `<defs><radialGradient id="glass"><stop offset="0" stop-color="#f4f1e7"/><stop offset="0.78" stop-color="#e7e2d2"/><stop offset="1" stop-color="#b9b3a2"/></radialGradient></defs>` +
-    parts.join('') + `</svg>`;
 }
 
 // Name the AMX aim point for a hold. m = units BELOW centre (+) or ABOVE (-).
+// The point is always a real reticle feature (centre, a dot, a half bar, a post line), with how far to
+// aim higher or lower than it, so the words match what is in the glass.
+const BELOW = { 0.5: '½ bar', 1: '1st dot', 1.5: '1½ bar', 2: '2nd dot', 2.5: '2½ bar', 3: '3rd dot', 3.5: '3½ bar', 4: '4th dot', 4.5: '4½ bar' };
 export function describeVertical(m) {
-  const a = Math.abs(m);
-  if (a < 0.05) return { main: 'Centre crosshair', hint: 'Dead on' };
-  const where = m > 0 ? 'below' : 'above';
-  const main = `${a.toFixed(1)} ${a < 1.05 && a > 0.95 ? 'mark' : 'marks'} ${where} centre`;
-  if (a < 0.25) return { main, hint: m > 0 ? 'A hair below centre' : 'A hair above centre' };
-  if (m < 0 && a < 0.75) return { main, hint: `${a.toFixed(1)} of the way up to the 1st dot` };
-  let target, name;
-  if (m > 0 && a <= 4.75) {
-    target = Math.round(a * 2) / 2;
-    if (target === 0) target = 0.5;
-    name = { 0.5: '½ bar', 1: '1st dot', 1.5: '1½ bar', 2: '2nd dot', 2.5: '2½ bar', 3: '3rd dot', 3.5: '3½ bar', 4: '4th dot', 4.5: '4½ bar' }[target];
-  } else if (a <= 10.4) {
-    target = Math.max(1, Math.round(a));
-    if (target <= 4) name = `${ordinal(target)} dot ${where}`;
-    else if (target === 5) name = m > 0 ? 'top of the lower post' : 'bottom of the upper post';
-    else if (target === 10) name = m > 0 ? 'bottom end of the lower post' : 'top end of the upper post';
-    else name = `line ${target} on the ${m > 0 ? 'lower' : 'upper'} post`;
-  } else {
-    return { main, hint: 'Beyond the reticle: lower the magnification or dial' };
-  }
+  const a = Math.abs(m), below = m > 0;
+  const main = a < 0.05 ? 'Centre crosshair' : `${a.toFixed(1)} ${a > 0.95 && a < 1.05 ? 'mark' : 'marks'} ${below ? 'below' : 'above'} centre`;
+  if (a > 10.4) return { point: 'Off the reticle', fine: 'lower the power or dial', main };
+  const target = below && a <= 4.75 ? Math.round(a * 2) / 2 : Math.round(a);
+  let point;
+  if (target === 0) point = 'Centre';
+  else if (below && target <= 4.5) point = BELOW[target];
+  else if (target <= 4) point = `${ordinal(target)} dot up`;
+  else if (target === 5) point = below ? 'Lower post top' : 'Upper post base';
+  else if (target === 10) point = below ? 'Lower post end' : 'Upper post end';
+  else point = `Post line ${target}`;
   const d = a - target;
-  const fine = Math.abs(d) < 0.05 ? '' : (d > 0 ? (m > 0 ? `, ${Math.abs(d).toFixed(1)} lower` : `, ${Math.abs(d).toFixed(1)} higher`)
-    : (m > 0 ? `, ${Math.abs(d).toFixed(1)} higher` : `, ${Math.abs(d).toFixed(1)} lower`));
-  return { main, hint: name + fine };
+  const lower = below ? d > 0 : d < 0;
+  // offsets under 0.15 of a mark are smaller than a dot (0.22): name the feature alone
+  const fine = Math.abs(d) < 0.15 ? '' : `${Math.abs(d).toFixed(1)} ${lower ? 'lower' : 'higher'}`;
+  return { point, fine, main };
 }
 
 // m = units LEFT of centre (+) or RIGHT (-) where the target sits.
 export function describeHorizontal(m) {
   const a = Math.abs(m);
-  if (a < 0.05) return { main: 'No wind hold', hint: '' };
-  const side = m > 0 ? 'left' : 'right';
-  return { main: `${a.toFixed(1)} ${a < 1.05 && a > 0.95 ? 'mark' : 'marks'} ${side} of centre`, hint: '' };
+  if (a < 0.05) return { main: 'No wind hold' };
+  return { main: `${a.toFixed(1)} ${a < 1.05 && a > 0.95 ? 'mark' : 'marks'} ${m > 0 ? 'left' : 'right'} of centre` };
 }
 
 function ordinal(n) { return n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'); }

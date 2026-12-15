@@ -6,6 +6,12 @@
     <!-- "Get weather here" and "No signal: GPS altitude". -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- No CAMERA permission on purpose: the phone's camera app takes the target photo for us. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"

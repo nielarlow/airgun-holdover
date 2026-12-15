@@ -1,7 +1,10 @@
 # Holdover: AMX airgun holds
 
-An offline phone web app (Android and iPhone) that turns a rangefinder distance into the hold on a **Hawke AMX
-reticle** at your magnification, plus centimetres, energy, wind and slope corrections.
+An offline phone app (Android APK, or a web app on Android and iPhone) that turns a rangefinder distance into
+the hold on a **Hawke AMX reticle** at your magnification, plus centimetres, energy, wind and slope corrections.
+Version 2 draws the animal you are after on the reticle at its true size, says **take it or pass** for its
+head or heart-lung zone, can estimate the range from the animal's size in the scope, and measures your
+groups from a photo of a printed target.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
@@ -13,7 +16,9 @@ Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar)
 open it from). Everything is inside the APK, so it never needs a browser or a cache; only "Get weather
 here" uses the internet. Build it with `android\gradlew.bat assembleRelease` (JDK 21); the web files
 are copied in on every build. Updates must be signed with the same key (`android/keystore/`, kept off
-GitHub) or they won't install over the old app.
+GitHub) or they won't install over the old app. Version 2 installs over 1.2 and keeps your profiles.
+When you measure a group, the app offers the camera or the gallery; a photo taken from the app is saved
+in Pictures/Holdover. The app asks for no camera permission: your camera app takes the picture.
 
 **Android (e.g. OPPO), in Chrome:**
 1. Open the site in **Chrome** while you have signal (the phone's own browser may not install apps).
@@ -31,19 +36,27 @@ Either way: Setup → Back up now and then. Only "Get weather here" needs the in
 
 ## Using it
 
-- **Shoot**: set the distance (−/+, slider, quick buttons, or tap the number for a keypad). The
-  picture is your AMX reticle; the blue ring is where to put the target. The big number is the hold
-  in reticle marks at the magnification in the top bar; under it, the named aim point
-  (e.g. "1½ bar, 0.1 lower") and the hold in centimetres.
+- **Shoot**: pick the animal in the strip at the top (or "Aim ring only"), the kill zone (head or
+  heart-lung) and how it stands (side-on or facing). Set the distance (−/+, slider, quick buttons, tap
+  the number for a keypad, or **By size**: count how many marks the animal covers). The big words are
+  the AMX point to put on the kill zone (e.g. "2½ bar, 0.2 higher"), under them the hold in marks and
+  centimetres, and the pill says **Take it** or **Pass** with the share of shots that would land in the
+  kill zone (you choose the share, 80 % by default). The picture is your AMX reticle at the
+  magnification in the top bar, with the animal drawn to scale where the hold puts it, its kill zone,
+  and a dashed ring that holds that share of your shots. Tap "Zoom in on the centre" for small birds.
 - **Chart**: holds for set distances, and the distance at which each AMX mark is on (like
   Hawke's booklet charts, but for your rifle).
 - **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and wind; or GPS
   altitude with no signal; or type it in. Wind by clock face (12 = from the target). Slope by
   rangefinder angle or the phone's tilt sensor.
-- **Setup**: rifle speed, scope, scope height, zero, pellet/slug, quarry energy minimum, profiles,
-  backup.
-- **Check**: the paper-checking steps, and tools to true the speed or BC from a group, measure the
-  reticle at your magnification and work out the scope height.
+- **Setup**: rifle speed, scope, scope height, zero, pellet/slug, how strict take it or pass is, every
+  animal's size, kill zones and minimum energy, theme (follows the phone, light, or Forest night),
+  profiles, backup.
+- **Check**: **measure your groups**: print the measuring target (A4, at 100 %), shoot a group, photograph
+  it, drag the four numbered dots onto the corner markers, then tap each hole and size the circle to it.
+  The app straightens the photo, so the group comes out in real millimetres and mrad, and your measured
+  spread then drives take it or pass. Also the paper-checking steps and tools to true the speed or BC from
+  a group, measure the reticle at your magnification and work out the scope height.
 
 ## Before trusting it on game
 
@@ -54,6 +67,12 @@ Three inputs are estimates until you check them:
 2. **Scope height** (5.0 cm default). Measure it (Check tab).
 3. **Reticle at your magnification**: the AMX dots are 1 mrad apart only at exactly 10×. Check the
    power you hunt at (Check tab).
+4. **Your spread** (0.28 mrad, about a 2.5 cm five-shot group at 30 m from a field position). Measure a
+   few groups (Check tab); take it or pass also allows for ±1 m/s of wind you misjudged, ±0.5 m of range
+   (12 % when ranged by size) and ±4 m/s of shot-to-shot speed, all editable in Setup.
+
+**Vervet monkeys** are protected wildlife in South Africa: killing a damage-causing vervet needs a permit
+from the provincial conservation authority, which can also set the method. Check before you shoot.
 
 ## How it calculates
 
@@ -71,7 +90,7 @@ Three inputs are estimates until you check them:
   measured value.
 - Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
 
-## Validation (`npm test`, 782 checks)
+## Validation (`npm test`, 933 checks)
 
 | Check | Result |
 |---|---|
@@ -80,6 +99,8 @@ Three inputs are estimates until you check them:
 | Hawke AMX reticle booklet (13220), 4 published holdover charts (.22 and .177, 16 J and 12 ft-lb) | every AMX aim-point distance within the charts' 1 m / 1 yd rounding with GA (G1 cannot match) |
 | PelletArc web calculator (GA), its default example to 35 m | drop within 0.05 cm, hold within 0.01 mil; its speeds run 0.5-1.5 m/s lower |
 | Truing round trips, wind symmetry, lag rule, reticle maths, wording and signs | pass |
+| Take it or pass: hit probability against Monte Carlo, ellipse sizes, spread model, range by size | pass |
+| Group measuring: homography round trips, straightening, group size and spread | pass; an end-to-end run on a synthetic, perspective-warped photo put every hole within 0.15 mm |
 
 Notes: JBM's online calculators have been retired, so py-ballisticcalc (validated against JBM by
 its authors) stands in. On slopes py-ballisticcalc places the scope vertically above the bore;
@@ -100,5 +121,12 @@ Regenerate the reference data with `tools/pybc_ref.py` (needs `pip install py-ba
   starting estimates to true on paper.
 - Energy minimums: Pyramyd AIR game guide (8 ft-lb under 2 lb, 10 ft-lb for 2-20 lb game) and
   Airgun Depot hunting guidelines; applied at the target, which is the cautious reading.
+- Animals: typical adult field-guide lengths; kill zones are cautious averages (head and heart-lung
+  diameters), all editable. Silhouettes from PhyloPic, public domain (CC0 or Public Domain Mark):
+  Streptopelia decaocto, Columba livia, Acridotheres fuscus, starling and sparrow by Andy Wilson;
+  Lepus saxatilis by Margot Michaud; rabbit by Ferran Sayol; rat by Arcadia Science; squirrel by
+  Anthony Caravaggi; Chlorocebus sabaeus by T. Michael Keesey. Facing views are drawn from simple shapes.
+- Icons: Phosphor Icons (MIT, licence in `tools/phosphor-LICENSE.txt`). Typeface: Libre Franklin
+  (SIL Open Font License).
 - Weather: Open-Meteo (free, no key). The phone's position is rounded to about 1 km before it is
   sent; nothing else leaves the phone.
