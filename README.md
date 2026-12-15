@@ -9,6 +9,12 @@ Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar)
 
 ## Install on the phone
 
+**Android app (APK):** install `Holdover-<version>.apk` (allow "install unknown apps" for the app you
+open it from). Everything is inside the APK, so it never needs a browser or a cache; only "Get weather
+here" uses the internet. Build it with `android\gradlew.bat assembleRelease` (JDK 21); the web files
+are copied in on every build. Updates must be signed with the same key (`android/keystore/`, kept off
+GitHub) or they won't install over the old app.
+
 **Android (e.g. OPPO), in Chrome:**
 1. Open the site in **Chrome** while you have signal (the phone's own browser may not install apps).
 2. Tap **Install** on the banner, or ⋮ (top right) → **Install app** / **Add to Home screen**.

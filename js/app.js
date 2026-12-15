@@ -2,7 +2,9 @@ import * as B from './ballistics.js';
 import { SCOPES, PROJECTILES, QUARRY, DEFAULT_PROFILE, CHART_DEFAULT } from './data.js';
 import { reticleSVG, describeVertical, describeHorizontal } from './reticle.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
+// Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
+const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
 const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.').replace('−', '-')); return Number.isFinite(n) ? n : NaN; };
@@ -111,8 +113,16 @@ function energyLimit(p) {
 function applyTheme() {
   const t = S.theme;
   if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  const dark = t === 'dark' || t === 'night' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const bar = t === 'night' ? '#000000' : dark ? '#0e1511' : '#f3f2ec';
   const meta = document.querySelector('meta[name=theme-color]');
-  if (meta) meta.setAttribute('content', t === 'night' ? '#000000' : t === 'light' ? '#f3f2ec' : '#121a15');
+  if (meta) meta.setAttribute('content', bar);
+  if (APP && APP.setBars) { try { APP.setBars(bar, !dark); } catch (e) { /* old app */ } }
+}
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onScheme = () => { if (S.theme === 'auto') applyTheme(); };
+  if (mq.addEventListener) mq.addEventListener('change', onScheme); else if (mq.addListener) mq.addListener(onScheme);
 }
 const VIEWS = ['shoot', 'chart', 'weather', 'setup', 'check'];
 let tab = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'shoot';
@@ -130,7 +140,7 @@ window.addEventListener('popstate', () => { const t = location.hash.slice(1); sh
 // ---------------- install (Android Chrome prompt, iPhone instructions) ----------------
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isStandalone = () => !!APP || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const installHowTo = () => IS_ANDROID ? 'in Chrome tap ⋮ (top right) → Install app (or Add to Home screen)'
   : IS_IOS ? 'in Safari tap Share → Add to Home Screen' : "use your browser's Install or Add to Home Screen option";
 let installEvt = null;
@@ -494,7 +504,7 @@ function renderSetup() {
   const q = quarryOf(p), lim = energyLimit(p);
   $('quarryNote').innerHTML = `${q ? esc(q.src) + ' ' : ''}Applied as energy <b>at the target</b>, which is the cautious reading. With this setup the limit is <b>${Number.isFinite(lim.range) ? fx(lim.range, 0) + ' m' : 'beyond 400 m'}</b>. Head shots only; accuracy and wind usually set a shorter limit than energy.`;
   $('themeSel').value = S.theme; $('eUnit').value = S.units.e;
-  $('verNote').textContent = `Version ${VERSION}. ` + (isStandalone() ? 'Installed: it works with no signal.' : `To use it with no signal, install it: ${installHowTo()}.`) +
+  $('verNote').textContent = `Version ${VERSION}${APP ? ' (Android app)' : ''}. ` + (APP ? 'Everything except "Get weather here" works with no signal.' : isStandalone() ? 'Installed: it works with no signal.' : `To use it with no signal, install it: ${installHowTo()}.`) +
     (IS_IOS ? ' On iPhone the installed app keeps its own data, separate from Safari.' : '');
 }
 
@@ -636,7 +646,7 @@ function bind() {
   for (const [id, k] of [['chFrom', 'from'], ['chTo', 'to'], ['chStep', 'step']]) {
     $(id).addEventListener('change', () => { const v = num($(id).value); if (v > 0) { S.chart[k] = v; save(); renderChart(); } });
   }
-  $('printBtn').addEventListener('click', () => window.print());
+  $('printBtn').addEventListener('click', () => { if (APP && APP.print) APP.print(); else window.print(); });
   // weather
   $('wxFetch').addEventListener('click', fetchWeather);
   $('wxGps').addEventListener('click', gpsAltitude);
@@ -742,11 +752,13 @@ function bind() {
   $('themeSel').addEventListener('change', () => { S.theme = $('themeSel').value; save(); applyTheme(); });
   $('eUnit').addEventListener('change', () => { S.units.e = $('eUnit').value; save(); renderSetup(); });
   $('expCopy').addEventListener('click', async () => {
+    if (APP && APP.copy) { APP.copy(JSON.stringify(S)); $('bkMsg').textContent = 'Backup copied. Paste it into a note or a message to yourself.'; return; }
     try { await navigator.clipboard.writeText(JSON.stringify(S)); $('bkMsg').textContent = 'Backup copied. Paste it into Notes or a message to yourself.'; }
     catch (e) { $('impText').value = JSON.stringify(S); $('bkMsg').textContent = 'Copying was blocked; the backup is in the box above, select and copy it.'; }
   });
   $('expShare').addEventListener('click', async () => {
     const text = JSON.stringify(S);
+    if (APP && APP.share) { APP.share(text); return; }
     if (navigator.share) { try { await navigator.share({ title: 'Holdover backup', text }); } catch (e) { /* cancelled */ } }
     else { $('impText').value = text; $('bkMsg').textContent = 'Sharing is not available; the backup is in the box above.'; }
   });
@@ -801,7 +813,7 @@ applyTheme();
 bind();
 showTab(tab, false);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* not granted */ });
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if (!APP && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* offline install not available */ });
 }
 window.__holdover = { get state() { return S; }, B };

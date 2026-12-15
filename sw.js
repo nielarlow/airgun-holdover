@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION on every release so phones pick up the update.
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const CACHE = 'holdover-' + VERSION;
 const ASSETS = ['./', './index.html', './css/app.css', './js/app.js', './js/ballistics.js', './js/drag-tables.js',
   './js/data.js', './js/reticle.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/icon-maskable-512.png'];
