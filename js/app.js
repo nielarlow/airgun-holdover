@@ -355,7 +355,7 @@ function renderShoot() {
   reticle.update({ aimX: -hMarks, aimY: vMarks, cmToMarks: k, animal, spread });
   const pxPerCm = k * boxW / (2 * reticle.R);
   const L = niceBar(pxPerCm);
-  $('plZone').innerHTML = a ? `<b><i class="kzsw" aria-hidden="true"></i>${zone === 'heart' ? 'Heart-lung' : 'Head'}</b>${fx(kzCm, 1)} cm` : '<b>Aim ring</b>';
+  $('plZone').innerHTML = a ? `<b>${zone === 'heart' ? 'Heart-lung' : 'Head'}</b><i class="kzsw" aria-hidden="true"></i>${fx(kzCm, 1)} cm` : '<b>Aim ring</b>';
   $('plSpread').innerHTML = a ? `<b><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"/></svg>${Math.round(S.shotCheck.threshold * 100)} %</b>of shots` : '';
   $('plScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
   $('plScale').setAttribute('aria-label', `Scale bar: ${L} centimetres at ${fx(R, 0)} m`);

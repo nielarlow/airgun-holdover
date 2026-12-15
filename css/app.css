@@ -157,7 +157,7 @@ body.shoot #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 11
 :root[data-theme=dark] .plate::before { border-color: rgb(245 243 235 / .14); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .plate::before { border-color: rgb(245 243 235 / .14); } }
 .pl { position: absolute; z-index: 1; font-size: 13px; line-height: 1.2; color: var(--mount-ink); }
-.pl b { display: block; font-size: 14px; font-weight: 800; }
+.pl b { display: block; font-size: 13px; font-weight: 800; letter-spacing: -0.01em; }
 .pl-tl { top: 12px; left: 14px; }
 .pl-tr { top: 12px; right: 14px; text-align: right; }
 .pl-br { bottom: 12px; right: 14px; text-align: right; font-weight: 700; }
