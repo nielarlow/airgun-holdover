@@ -42,10 +42,13 @@
         </div>
       </div>
       <div id="answer" class="answer" aria-live="polite"></div>
-      <div class="plate">
+      <div class="plate" id="plate">
         <div class="reticle" id="reticleBox"></div>
-        <div class="caption" id="caption"></div>
-        <button class="zoombtn" id="zoomBtn" type="button">Zoom in on the centre</button>
+        <div class="pl pl-tl" id="plZone"></div>
+        <div class="pl pl-tr" id="plSpread"></div>
+        <div class="pl pl-br" id="plScale"></div>
+        <button class="pl pl-bl zoomfab" id="zoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"><i data-icon="magnifying-glass-plus"></i></button>
+        <span class="zoomtag" id="zoomTag" hidden></span>
       </div>
       <div id="details"></div>
 
@@ -54,8 +57,8 @@
           <button class="step" type="button" data-step="-1" aria-label="One metre less"><i data-icon="minus"></i></button>
           <button class="rangeval" id="rangeBtn" type="button" aria-label="Type the rangefinder distance"><em id="rangeSrc">Range</em><b id="rangeNum">30</b><span>m</span></button>
           <button class="step" type="button" data-step="1" aria-label="One metre more"><i data-icon="plus"></i></button>
+          <button class="bysize" id="bySizeBtn" type="button"><i data-icon="ruler"></i>By size</button>
         </div>
-        <input id="rangeSlider" type="range" min="3" max="100" step="1" value="30" aria-label="Distance slider">
         <div class="quick" id="quick"></div>
       </div>
     </section>
@@ -91,7 +94,7 @@
         </div>
         <p class="sub" id="wxStatus"></p>
         <div class="row2">
-          <label>Temperature (°C)<span class="pm"><input id="tC" type="text" inputmode="decimal"><button type="button" class="sign" data-sign="tC" aria-label="Flip sign">±</button></span></label>
+          <label>Temperature (°C)<span class="pm"><input id="tC" type="text" inputmode="decimal"><button type="button" class="sign" id="tBelow" aria-pressed="false">Below 0</button></span></label>
           <label>Humidity (%)<input id="rh" type="text" inputmode="decimal"></label>
         </div>
         <div class="segline" role="radiogroup" aria-label="Pressure input">
@@ -118,8 +121,12 @@
       <div class="card">
         <h2>Uphill or downhill</h2>
         <div class="row2">
-          <label>Angle (°, + uphill)<span class="pm"><input id="angle" type="text" inputmode="decimal"><button type="button" class="sign" data-sign="angle" aria-label="Flip sign">±</button></span></label>
+          <label>Angle (°)<input id="angle" type="text" inputmode="decimal"></label>
           <div style="display:flex;align-items:flex-end"><button class="btn" id="tiltBtn" type="button" style="width:100%"><i data-icon="mountains"></i>Measure</button></div>
+        </div>
+        <div class="segline" role="radiogroup" aria-label="Uphill or downhill">
+          <button type="button" data-slope="1" role="radio">Uphill</button>
+          <button type="button" data-slope="-1" role="radio">Downhill</button>
         </div>
         <p class="sub" id="tiltStatus">Use your rangefinder's angle, or lay the phone flat on the scope, screen up, top edge toward the target, and tap Measure. Enter the line-of-sight distance, not the rangefinder's horizontal distance.</p>
       </div>

@@ -8,7 +8,7 @@ import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
 import { dialClicks, focusSetting } from './scopeset.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -26,9 +26,9 @@ function defaultState() {
   return {
     v: 2, profiles: [p], activeId: p.id, myProjectiles: [],
     cond: { tC: 20, rh: 40, pMode: 'alt', pPa: 101325, seaPa: 101325, altM: 0, source: 'manual', fetchedAt: null,
-            windSpeed: 0, windClock: 3, angleDeg: 0, wx: null, shootDir: null },
+            windSpeed: 0, windClock: 3, angleDeg: 0, slopeDir: 1, wx: null, shootDir: null },
     range: 30, rangeSource: 'rf', chart: { ...CHART_DEFAULT }, units: { v: 'ms', e: 'J', wind: 'ms' },
-    theme: 'auto', tvMode: 'v', zoom: false,
+    theme: 'auto', tvMode: 'v', zoomPref: null,
     target: { animalId: 'laughing-dove', zone: 'head', pose: 'side' },
     animalOverrides: {},
     shotCheck: { threshold: 0.8, windSd: 1.0, rangeSd: 0.5, speedSd: 4, sigmaMrad: null, minNoneFtlb: 10 },
@@ -148,14 +148,15 @@ function shotRows(p, ranges, a, zone) {
     return { range: R, reached: true, row: r0, sp, p: pHit, driftPer1, ...v, minJ };
   });
 }
-function takeItLimit(p, a, zone) {
+function takeItRange(p, a, zone) {
   const ranges = []; for (let r = 3; r <= 150; r += 1) ranges.push(r);
   try {
-    let last = null;
-    for (const r of shotRows(p, ranges, a, zone)) if (r.reached && r.ok) last = r.range;
-    return last;
+    let first = null, last = null;
+    for (const r of shotRows(p, ranges, a, zone)) if (r.reached && r.ok) { if (first === null) first = r.range; last = r.range; }
+    return first === null ? null : { first, last };
   } catch (e) { return null; }
 }
+const takeItLimit = (p, a, zone) => { const t = takeItRange(p, a, zone); return t ? t.last : null; };
 
 // ---------------- theme, icons, tabs ----------------
 function applyTheme() {
@@ -228,6 +229,7 @@ function stepMag(dir) {
 // ---------------- shoot ----------------
 let reticle = null;
 let lastVerdictKey = '';
+let lastZoom = false;
 function renderStrip() {
   const t = S.target;
   const chips = [`<button type="button" class="chip sp" role="radio" data-animal="none" aria-checked="${t.animalId === 'none'}">${icon('crosshair-simple')}<span>Aim ring only</span></button>`]
@@ -266,25 +268,23 @@ function windDisp(ms) {
 }
 function renderQuick() {
   const q = [10, 15, 20, 25, 30, 40, 50, 60];
-  $('quick').innerHTML = q.map(r => `<button type="button" data-r="${r}" class="${Math.abs(S.range - r) < 0.01 ? 'on' : ''}">${r}</button>`).join('') +
-    `<button type="button" class="bysize" data-act="bysize">${icon('ruler')}By size</button>`;
+  $('quick').innerHTML = q.map(r => `<button type="button" data-r="${r}" class="${Math.abs(S.range - r) < 0.01 ? 'on' : ''}" aria-label="${r} metres">${r}</button>`).join('');
 }
+// the longest round length that still fits the plate corner (60 px)
 function niceBar(pxPerCm) {
-  for (const L of [1, 2, 5, 10, 20, 50]) if (L * pxPerCm >= 28) return L;
-  return 50;
+  let best = 1;
+  for (const L of [1, 2, 5, 10, 20, 50, 100]) if (L * pxPerCm <= 60) best = L;
+  return best;
 }
 
 function renderShoot() {
   renderHeader();
   $('rangeNum').textContent = fx(S.range, S.range % 1 ? 1 : 0);
   $('rangeSrc').textContent = S.rangeSource === 'size' ? 'By size' : 'Range';
-  $('rangeSlider').value = Math.max(3, Math.min(100, Math.round(S.range)));
   renderQuick();
   renderToggles();
   if (!reticle) reticle = new ReticleView($('reticleBox'));
-  reticle.setZoom(S.zoom);
-  $('zoomBtn').textContent = S.zoom ? 'Show the whole reticle' : 'Zoom in on the centre';
-  const ans = $('answer'), det = $('details'), cap = $('caption');
+  const ans = $('answer'), det = $('details');
   const p = P();
   const prob = setupProblem(p) || condProblem();
   if (prob) { ans.innerHTML = `<div class="holdline">${esc(prob)}</div>`; det.innerHTML = ''; return; }
@@ -310,19 +310,38 @@ function renderShoot() {
   const pct = sc.p > 0.995 ? 'over 99' : Math.round(sc.p * 100);
   const why = v.ok || v.reason === 'Kill zone too small for the spread' ? `${pct} % inside`
     : v.reason === 'Too little energy' ? 'too little energy' : 'off the reticle';
-  const vp = a ? `<div class="verdict ${v.ok ? 'take' : 'pass'}${animate ? ' verdict-enter' : ''}" role="status">${v.ok ? 'Take it' : 'Pass'}<small>${why}</small></div>`
+  const span = a && !v.ok ? takeItRange(p, a, zone) : null;
+  const fix = !span ? (a && !v.ok && v.reason !== 'Hold is off the reticle' ? 'at no distance' : '')
+    : R > span.last ? `OK to ${span.last} m` : R < span.first ? `OK from ${span.first} m` : '';
+  const vp = a ? `<div class="verdict ${v.ok ? 'take' : 'pass'}${animate ? ' verdict-enter' : ''}" role="status">${v.ok ? 'Take it' : 'Pass'}<small>${why}</small>${fix ? `<small>${fix}</small>` : ''}</div>`
     : `<div class="verdict none">No animal<small>aim ring</small></div>`;
   const plural = x => Math.abs(x) > 0.95 && Math.abs(x) < 1.05 ? 'mark' : 'marks';
-  const overUnder = Math.abs(vMarks) < 0.15 ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${plural(vMarks)} ${vMarks > 0 ? 'over' : 'under'}</b>`;
-  const cm = Math.abs(row.holdCm) < 0.05 ? '' : `, ${fx(Math.abs(row.holdCm), 1)} cm ${row.holdCm > 0 ? 'high' : 'low'}`;
-  const wl = Math.abs(row.driftCm) >= 0.05 ? `<div class="windline">Wind: hold <b>${fx(Math.abs(hMarks), 1)} ${plural(hMarks)} ${hMarks > 0 ? 'right' : 'left'}</b>, ${fx(Math.abs(row.driftCm), 1)} cm</div>` : '';
+  const windy = Math.abs(row.driftCm) >= 0.05;
+  const elev = Math.abs(vMarks) < 0.15 ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${windy ? '' : plural(vMarks) + ' '}${vMarks > 0 ? 'over' : 'under'}</b>`;
+  const hl = !windy ? elev + (Math.abs(row.holdCm) < 0.05 ? '' : `, ${fx(Math.abs(row.holdCm), 1)} cm ${row.holdCm > 0 ? 'high' : 'low'}`)
+    : elev + (Math.abs(row.holdCm) < 0.05 || Math.abs(vMarks) < 0.15 ? '' : ` (${fx(Math.abs(row.holdCm), 1)} cm)`) +
+      `, <b>${fx(Math.abs(hMarks), 1)} ${hMarks > 0 ? 'right' : 'left'}</b> (${fx(Math.abs(row.driftCm), 1)} cm)`;
   const dial = dialClicks(row.holdMrad, row.windMrad, scope.clickMrad), sf = focusOf(p, R);
   ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
-    `<div class="holdline">${overUnder}${cm}</div>${wl}` +
+    `<div class="holdline">${hl}</div>` +
     `<div class="dialrow"><span>${dial.text ? `Or dial <b>${dial.text}</b>` : 'No clicks to dial'}</span><span>Side focus <b>${esc(sf.main)}</b></span></div>`;
 
   // the plate
   const k = 10 / (R * m); // reticle marks per cm at this range and power
+  const kzCm = a ? (zone === 'heart' ? a.heart : a.head) : 0;
+  const boxW = $('reticleBox').getBoundingClientRect().width || 300;
+  const fitsZoom = Math.abs(vMarks) < 5.2 && Math.abs(hMarks) < 5.2;
+  const small = !!a && kzCm * k * boxW / (2 * 15.2) < 24; // kill zone under 24 px across in the full view
+  const zoom = (S.zoomPref == null ? small : S.zoomPref) && fitsZoom;
+  lastZoom = zoom;
+  reticle.setZoom(zoom);
+  const zb = $('zoomBtn');
+  zb.setAttribute('aria-pressed', String(zoom));
+  zb.setAttribute('aria-label', zoom ? 'Show the whole reticle' : 'Zoom in on the centre');
+  zb.innerHTML = icon(zoom ? 'magnifying-glass-minus' : 'magnifying-glass-plus');
+  zb.hidden = !fitsZoom;
+  $('zoomTag').hidden = !zoom;
+  $('zoomTag').textContent = `Centre ×${fx(15.2 / 6.2, 1)}`;
   let animal = null, spread = null;
   if (a) {
     const geo = animalGeometry(a, S.target.pose);
@@ -331,13 +350,12 @@ function renderShoot() {
     spread = { rx: kk * sc.sp.sx, ry: kk * sc.sp.sy };
   }
   reticle.update({ aimX: -hMarks, aimY: vMarks, cmToMarks: k, animal, spread });
-  const box = $('reticleBox').getBoundingClientRect();
-  const pxPerCm = k * (box.width || 300) / (2 * reticle.R);
+  const pxPerCm = k * boxW / (2 * reticle.R);
   const L = niceBar(pxPerCm);
-  const zoneTxt = a ? `${zone === 'heart' ? 'Heart-lung' : 'Head'} zone ${fx(zone === 'heart' ? a.heart : a.head, 1)} cm` : 'Aim ring';
-  cap.innerHTML = `<div><b>${esc(a ? a.name : 'No animal')}</b><span>${zoneTxt}, ${fx(R, 0)} m, ${fx(p.mag, 0)}×` +
-    (a ? `. Dashed ring: ${Math.round(S.shotCheck.threshold * 100)} % of shots` : '') + `</span></div>` +
-    `<div class="scalebar" aria-label="Scale bar ${L} centimetres"><i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm</div>`;
+  $('plZone').innerHTML = a ? `<b>${zone === 'heart' ? 'Heart-lung' : 'Head'}</b>${fx(kzCm, 1)} cm` : '<b>Aim ring</b>';
+  $('plSpread').innerHTML = a ? `<b><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"/></svg>${Math.round(S.shotCheck.threshold * 100)} %</b>of shots` : '';
+  $('plScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
+  $('plScale').setAttribute('aria-label', `Scale bar: ${L} centimetres at ${fx(R, 0)} m`);
 
   // details
   const clicksUp = row.holdMrad / scope.clickMrad, clicksR = row.windMrad / scope.clickMrad;
@@ -369,7 +387,7 @@ function renderShoot() {
   if (a && a.note) html += `<div class="banner info">${esc(a.note)}</div>`;
   const c0 = S.cond;
   if (c0.source === 'manual' && c0.pMode === 'alt' && !(num(c0.altM) > 0)) {
-    html += `<div class="banner warn"><b>Using sea-level air.</b> Get today's weather or enter your altitude: at 1,400 m the air is about 15 % thinner, which changes long holds.<br><button class="btn" type="button" data-go="weather">Weather and altitude</button></div>`;
+    html += `<div class="banner note"><b>Using sea-level air.</b> Get today's weather or enter your altitude: at 1,400 m the air is about 15 % thinner, which changes long holds.<br><button class="btn" type="button" data-go="weather">Weather and altitude</button></div>`;
   }
   const notes = [];
   if (!p.speedTrued) notes.push(`Speed ${vStr(p.v0)} is an estimate: past about 30 m the holds can be several cm out until you true it.`);
@@ -489,7 +507,7 @@ function renderChart() {
   $('chartSub').innerHTML = `${esc(p.name)}, ${esc(pr.name)}, ${vStr(p.v0)}, zero ${fx(p.zeroM, 0)} m, <b>${fx(p.mag, 0)}×</b> (1 mark = ${fx(m, 3)} mrad). ` +
     `Dial: ${scopeOf(p).clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA'} clicks from the zero. Focus: side-focus wheel${sf0.calibrated ? ', from your marks' : ''}.` +
     (a ? ` ${esc(a.name)}, ${zone === 'heart' ? 'heart-lung' : 'head'}: <b>${lim ? `take it out to ${lim} m` : 'pass at every distance'}</b>.` : '');
-  let h = `<thead><tr><th>m</th><th>Hold</th><th>Dial</th><th>Focus${sf0.unit ? ' ' + sf0.unit : ''}</th><th class="c-cm">cm</th>${showW ? '<th>Wind</th>' : ''}<th>${S.units.e === 'ftlb' ? 'ft-lb' : 'J'}</th>${a ? '<th>Shot</th>' : ''}</tr></thead><tbody>`;
+  let h = `<thead><tr><th>m</th><th>Hold</th><th>Dial</th><th>Focus${sf0.unit ? `<small class="u"> ${sf0.unit}</small>` : ''}</th><th class="c-cm">cm</th>${showW ? '<th>Wind</th>' : ''}<th class="c-j">${S.units.e === 'ftlb' ? 'ft-lb' : 'J'}</th>${a ? '<th>Shot</th>' : ''}</tr></thead><tbody>`;
   for (const r of rows) {
     if (!r.reached) { h += `<tr><td>${fx(r.range, 0)}</td><td colspan="5">not reached</td></tr>`; continue; }
     const row = r.row, vm = row.holdMrad / m, wm = row.windMrad / m;
@@ -499,8 +517,8 @@ function renderChart() {
       `<td>${dc.up ? `${Math.abs(dc.up)} ${dc.up > 0 ? 'up' : 'dn'}` : '0'}</td><td>${esc(focusOf(p, r.range).short)}</td>` +
       `<td class="c-cm">${Math.abs(row.holdCm) < 0.05 ? '0' : (row.holdCm > 0 ? '+' : '−') + fx(Math.abs(row.holdCm), 1)}</td>` +
       (showW ? `<td>${Math.abs(wm) < 0.05 ? '0' : fx(Math.abs(wm), 1) + (wm > 0 ? ' R' : ' L')}</td>` : '') +
-      `<td>${S.units.e === 'ftlb' ? fx(B.jToFtlb(row.energyJ), 1) : fx(row.energyJ, 1)}</td>` +
-      (a ? `<td class="${r.ok ? 'ok' : 'no'}">${r.ok ? 'Take' : 'Pass'} ${Math.round(r.p * 100)}%</td>` : '') + `</tr>`;
+      `<td class="c-j">${S.units.e === 'ftlb' ? fx(B.jToFtlb(row.energyJ), 1) : fx(row.energyJ, 1)}</td>` +
+      (a ? `<td class="${r.ok ? 'ok' : 'no'}">${r.ok ? 'Take' : 'Pass'}<span class="pct"> ${Math.round(r.p * 100)}%</span></td>` : '') + `</tr>`;
   }
   $('chartTable').innerHTML = h + '</tbody>';
   try {
@@ -522,7 +540,8 @@ function renderWeather() {
   renderHeader();
   $('condStrip').innerHTML = condText();
   const c = S.cond;
-  setVal('tC', fx(c.tC, 1)); setVal('rh', fx(c.rh, 0));
+  setVal('tC', fx(Math.abs(c.tC), 1)); setVal('rh', fx(c.rh, 0));
+  if (c.tC !== 0) $('tBelow').setAttribute('aria-pressed', String(c.tC < 0));
   document.querySelectorAll('[data-pmode]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.pmode === c.pMode)));
   $('pLbl').hidden = c.pMode === 'alt'; $('altLbl').hidden = c.pMode === 'station';
   $('pLbl').firstChild.textContent = c.pMode === 'sea' ? 'Sea-level pressure (hPa)' : 'Station pressure (hPa)';
@@ -531,7 +550,9 @@ function renderWeather() {
   setVal('windSpd', fx(S.units.wind === 'kmh' ? c.windSpeed * 3.6 : S.units.wind === 'mph' ? c.windSpeed * 2.23694 : c.windSpeed, 1));
   $('windUnit').value = S.units.wind;
   renderClock();
-  setVal('angle', fx(c.angleDeg || 0, 0));
+  setVal('angle', fx(Math.abs(c.angleDeg || 0), 0));
+  const dir = (c.angleDeg || 0) < 0 ? -1 : (c.angleDeg || 0) > 0 ? 1 : (c.slopeDir || 1);
+  document.querySelectorAll('[data-slope]').forEach(b => b.setAttribute('aria-checked', String(num(b.dataset.slope) === dir)));
   renderWxWind();
   if (c.fetchedAt && c.source === 'weather' && !$('wxStatus').dataset.busy) {
     $('wxStatus').textContent = `Weather from Open-Meteo, ${new Date(c.fetchedAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}${c.wx && Number.isFinite(c.wx.elev) ? `, ground ${fx(c.wx.elev, 0)} m above sea level` : ''}. The pressure shown is the actual (station) pressure.`;
@@ -640,7 +661,7 @@ async function measureTilt() {
     vals.sort((x, y) => x - y);
     const mid = vals.slice(Math.floor(vals.length * 0.2), Math.ceil(vals.length * 0.8));
     const ang = mid.reduce((s, v) => s + v, 0) / mid.length;
-    S.cond.angleDeg = Math.round(ang);
+    S.cond.angleDeg = Math.round(ang); S.cond.slopeDir = ang < 0 ? -1 : 1;
     save(); render();
     st.textContent = `Measured ${fx(ang, 1)}° ${ang >= 0 ? 'uphill' : 'downhill'}, phone flat on the scope, top edge toward the target.`;
   } catch (e) {
@@ -855,23 +876,19 @@ function bind() {
   $('strip').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'guide') { openGuide(); return; }
-    S.target.animalId = b.dataset.animal; save(); renderStrip(); renderShoot();
+    S.target.animalId = b.dataset.animal; S.zoomPref = null; save(); renderStrip(); renderShoot();
   });
-  document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => { S.target.zone = b.dataset.zone; save(); renderShoot(); }));
+  document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => { S.target.zone = b.dataset.zone; S.zoomPref = null; save(); renderShoot(); }));
   document.querySelectorAll('[data-pose]').forEach(b => b.addEventListener('click', () => { S.target.pose = b.dataset.pose; save(); renderShoot(); }));
   $('rangeBtn').addEventListener('click', openKeypad);
-  const sl = $('rangeSlider');
-  sl.addEventListener('input', e => setRange(num(e.target.value), 'rf'));
-  sl.addEventListener('pointerdown', () => reticle && reticle.setDragging(true));
-  const endDrag = () => reticle && reticle.setDragging(false);
-  sl.addEventListener('pointerup', endDrag); sl.addEventListener('pointercancel', endDrag); sl.addEventListener('change', endDrag);
+  $('bySizeBtn').addEventListener('click', openBySize);
   document.querySelectorAll('.step[data-step]').forEach(b => b.addEventListener('click', () => setRange(Math.round(S.range) + num(b.dataset.step), 'rf')));
   $('quick').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'bysize') { openBySize(); return; }
     setRange(num(b.dataset.r), 'rf');
   });
-  $('zoomBtn').addEventListener('click', () => { S.zoom = !S.zoom; save(); renderShoot(); });
+  $('zoomBtn').addEventListener('click', () => { S.zoomPref = !lastZoom; save(); renderShoot(); });
   $('details').addEventListener('click', e => { const t = e.target.closest('button'); if (t && t.dataset.go) showTab(t.dataset.go); });
   $('installBar').addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
@@ -889,7 +906,14 @@ function bind() {
     const v = num($(id).value);
     if (Number.isFinite(v)) { fn(v); if (S.cond.source === 'weather' || S.cond.source === 'gps') S.cond.source = 'edited'; save(); renderWeatherLight(); $('condStrip').innerHTML = condText(); }
   });
-  condNum('tC', v => S.cond.tC = v);
+  condNum('tC', v => { S.cond.tC = v < 0 ? v : ($('tBelow').getAttribute('aria-pressed') === 'true' ? -v : v); });
+  $('tBelow').addEventListener('click', () => {
+    const neg = $('tBelow').getAttribute('aria-pressed') !== 'true';
+    $('tBelow').setAttribute('aria-pressed', String(neg));
+    S.cond.tC = neg ? -Math.abs(S.cond.tC) : Math.abs(S.cond.tC);
+    if (S.cond.source === 'weather' || S.cond.source === 'gps') S.cond.source = 'edited';
+    save(); renderWeatherLight(); $('condStrip').innerHTML = condText();
+  });
   condNum('rh', v => S.cond.rh = v);
   condNum('pIn', v => { if (S.cond.pMode === 'sea') S.cond.seaPa = v * 100; else S.cond.pPa = v * 100; });
   condNum('altIn', v => S.cond.altM = v);
@@ -915,14 +939,16 @@ function bind() {
       save(); renderWeather();
     }
   });
-  $('angle').addEventListener('input', () => { const v = num($('angle').value); if (Number.isFinite(v) && Math.abs(v) <= 60) { S.cond.angleDeg = v; save(); $('condStrip').innerHTML = condText(); } });
-  $('tiltBtn').addEventListener('click', measureTilt);
-  document.querySelectorAll('.sign').forEach(b => b.addEventListener('click', () => {
-    const id = b.dataset.sign, el = $(id), v = num(el.value);
-    if (!Number.isFinite(v)) return;
-    el.value = fx(-v, id === 'angle' ? 0 : 1);
-    el.dispatchEvent(new Event('input'));
+  $('angle').addEventListener('input', () => {
+    const v = num($('angle').value);
+    if (!Number.isFinite(v) || Math.abs(v) > 60) return;
+    if (v < 0) S.cond.slopeDir = -1;
+    S.cond.angleDeg = (S.cond.slopeDir || 1) * Math.abs(v); save(); $('condStrip').innerHTML = condText();
+  });
+  document.querySelectorAll('[data-slope]').forEach(b => b.addEventListener('click', () => {
+    S.cond.slopeDir = num(b.dataset.slope); S.cond.angleDeg = S.cond.slopeDir * Math.abs(S.cond.angleDeg || 0); save(); renderWeather();
   }));
+  $('tiltBtn').addEventListener('click', measureTilt);
   const pNum = (id, fn, after) => $(id).addEventListener('input', () => { const v = num($(id).value); if (Number.isFinite(v)) { fn(P(), v); save(); if (after) after(); } });
   $('profSel').addEventListener('change', () => { S.activeId = $('profSel').value; save(); renderSetup(); });
   $('profName').addEventListener('input', () => { P().name = $('profName').value.slice(0, 40) || 'Profile'; save(); renderHeader(); });
