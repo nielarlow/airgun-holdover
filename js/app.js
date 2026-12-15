@@ -2,7 +2,7 @@ import * as B from './ballistics.js';
 import { SCOPES, PROJECTILES, QUARRY, DEFAULT_PROFILE, CHART_DEFAULT } from './data.js';
 import { reticleSVG, describeVertical, describeHorizontal } from './reticle.js';
 
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const KEY = 'holdover.v1';
 const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.').replace('−', '-')); return Number.isFinite(n) ? n : NaN; };
@@ -114,13 +114,42 @@ function applyTheme() {
   const meta = document.querySelector('meta[name=theme-color]');
   if (meta) meta.setAttribute('content', t === 'night' ? '#000000' : t === 'light' ? '#f3f2ec' : '#121a15');
 }
-let tab = 'shoot';
-function showTab(t) {
+const VIEWS = ['shoot', 'chart', 'weather', 'setup', 'check'];
+let tab = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'shoot';
+// Tabs go into the browser history so the Android back button steps back through them.
+function showTab(t, push = true) {
   tab = t;
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + t));
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  if (push && location.hash !== '#' + t) history.pushState({ tab: t }, '', '#' + t);
   render();
   window.scrollTo({ top: 0 });
+}
+window.addEventListener('popstate', () => { const t = location.hash.slice(1); showTab(VIEWS.includes(t) ? t : 'shoot', false); });
+
+// ---------------- install (Android Chrome prompt, iPhone instructions) ----------------
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const installHowTo = () => IS_ANDROID ? 'in Chrome tap ⋮ (top right) → Install app (or Add to Home screen)'
+  : IS_IOS ? 'in Safari tap Share → Add to Home Screen' : "use your browser's Install or Add to Home Screen option";
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; renderInstallBar(); });
+window.addEventListener('appinstalled', () => { installEvt = null; renderInstallBar(); });
+function renderInstallBar() {
+  const bar = $('installBar');
+  if (!bar) return;
+  if (isStandalone() || S.installDismissed || location.protocol !== 'https:') { bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.innerHTML = installEvt
+    ? `<b>Install Holdover on this phone</b> so it opens with no signal.<div class="btnrow"><button class="btn primary" type="button" id="installBtn">Install</button><button class="btn" type="button" id="installLater">Not now</button></div>`
+    : `<b>Put Holdover on your home screen</b> so it opens with no signal: ${installHowTo()}.<div class="btnrow"><button class="btn" type="button" id="installLater">Got it</button></div>`;
+}
+async function doInstall() {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (e) { /* ignore */ }
+  installEvt = null; renderInstallBar();
 }
 
 // ---------------- header ----------------
@@ -375,7 +404,7 @@ async function fetchWeather() {
     render();
   } catch (e) {
     delete st.dataset.busy;
-    st.textContent = (e && e.code === 1) ? 'Location permission was refused. Allow it in Settings → Privacy → Location Services, or type the values in.' :
+    st.textContent = (e && e.code === 1) ? "Location permission was refused. Allow location for this app (or your browser) in the phone's settings, or type the values in." :
       `No weather (${e.message || 'offline'}). Use "No signal: GPS altitude", or type the values in.`;
   }
 }
@@ -465,7 +494,8 @@ function renderSetup() {
   const q = quarryOf(p), lim = energyLimit(p);
   $('quarryNote').innerHTML = `${q ? esc(q.src) + ' ' : ''}Applied as energy <b>at the target</b>, which is the cautious reading. With this setup the limit is <b>${Number.isFinite(lim.range) ? fx(lim.range, 0) + ' m' : 'beyond 400 m'}</b>. Head shots only; accuracy and wind usually set a shorter limit than energy.`;
   $('themeSel').value = S.theme; $('eUnit').value = S.units.e;
-  $('verNote').textContent = `Version ${VERSION}. Works offline once installed: Safari → Share → Add to Home Screen.`;
+  $('verNote').textContent = `Version ${VERSION}. ` + (isStandalone() ? 'Installed: it works with no signal.' : `To use it with no signal, install it: ${installHowTo()}.`) +
+    (IS_IOS ? ' On iPhone the installed app keeps its own data, separate from Safari.' : '');
 }
 
 // ---------------- check ----------------
@@ -554,6 +584,7 @@ function keypadPress(k) {
 }
 function render() {
   document.body.classList.toggle('shoot', tab === 'shoot');
+  renderInstallBar();
   if (tab === 'shoot') renderShoot();
   else if (tab === 'chart') renderChart();
   else if (tab === 'weather') renderWeather();
@@ -586,6 +617,11 @@ function bind() {
     else if (t.dataset.go) { closeSheet(); showTab(t.dataset.go); }
   });
   $('condStrip').addEventListener('click', () => showTab('weather'));
+  $('installBar').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'installBtn') doInstall();
+    else if (t.id === 'installLater') { S.installDismissed = true; save(); renderInstallBar(); }
+  });
   // range
   $('rangeBtn').addEventListener('click', openKeypad);
   $('rangeSlider').addEventListener('input', e => setRange(num(e.target.value)));
@@ -763,7 +799,8 @@ function renderSetupLight() {
 // ---------------- start ----------------
 applyTheme();
 bind();
-render();
+showTab(tab, false);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* not granted */ });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => { /* offline install not available */ });
 }

@@ -104,6 +104,7 @@ body.shoot #views { padding-bottom: calc(env(safe-area-inset-bottom) + 64px + 14
 .banner.info { background: var(--surface2); color: var(--ink); border: 1px solid var(--line); }
 .banner.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
 .banner b { font-weight: 700; }
+.installbar { margin: 0 0 12px; }
 .banner button { margin-top: 6px; }
 .magrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: 14px; color: var(--muted); }
 .magrow span { background: var(--surface2); border-radius: 8px; padding: 4px 8px; }

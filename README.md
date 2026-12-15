@@ -1,21 +1,27 @@
 # Holdover: AMX airgun holds
 
-An offline iPhone web app that turns a rangefinder distance into the hold on a **Hawke AMX
+An offline phone web app (Android and iPhone) that turns a rangefinder distance into the hold on a **Hawke AMX
 reticle** at your magnification, plus centimetres, energy, wind and slope corrections.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
 0.1 MRAD clicks). Everything is editable and kept in profiles.
 
-## Install on the iPhone
+## Install on the phone
 
+**Android (e.g. OPPO), in Chrome:**
+1. Open the site in **Chrome** while you have signal (the phone's own browser may not install apps).
+2. Tap **Install** on the banner, or ⋮ (top right) → **Install app** / **Add to Home screen**.
+3. Open it from the home screen or app drawer once. From then on it works with no signal.
+   Anything you set up in Chrome before installing carries over.
+
+**iPhone, in Safari:**
 1. Open the site in **Safari** while you have signal.
-2. Share → **Add to Home Screen**. Open it from the home screen once (it saves itself for offline use).
+2. Share → **Add to Home Screen**. Open it from the home screen once.
 3. Set up your profile **inside the installed app**: iOS keeps home-screen apps' data separate from Safari.
-4. In Setup → Back up, copy a backup to Notes now and then.
 
-After that it works with no signal. Only "Get weather here" needs the internet; "No signal: GPS
-altitude" and manual entry work offline.
+Either way: Setup → Back up now and then. Only "Get weather here" needs the internet;
+"No signal: GPS altitude" and manual entry work offline.
 
 ## Using it
 
