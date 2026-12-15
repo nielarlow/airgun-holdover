@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T09:26:33+00:00",
+  "title": "Design System: Holdover",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "primary",
+        "displayName": "Forest Ink",
+        "canonical": "oklch(38.0% 0.035 154.0)",
+        "tonalRamp": [
+          "#010F05",
+          "#172A1D",
+          "#34483A",
+          "#526758",
+          "#738979",
+          "#95AC9B",
+          "#B9D0BF",
+          "#DEF6E4"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Sage Spread",
+        "canonical": "oklch(50.0% 0.052 142.9)",
+        "tonalRamp": [
+          "#001000",
+          "#152B14",
+          "#314930",
+          "#50694E",
+          "#718B6E",
+          "#93AE90",
+          "#B6D2B4",
+          "#DBF8D9"
+        ]
+      },
+      "moss": {
+        "role": "neutral",
+        "displayName": "Moss Rule",
+        "canonical": "oklch(64.4% 0.036 128.3)",
+        "tonalRamp": [
+          "#070E01",
+          "#202815",
+          "#3C4631",
+          "#5B6550",
+          "#7C8770",
+          "#9EAA92",
+          "#C2CEB6",
+          "#E7F4DA"
+        ]
+      },
+      "sand": {
+        "role": "tertiary",
+        "displayName": "Warm Sand Mount",
+        "canonical": "oklch(83.6% 0.045 86.6)",
+        "tonalRamp": [
+          "#100A00",
+          "#2E2308",
+          "#4C4026",
+          "#6C6044",
+          "#8E8164",
+          "#B1A486",
+          "#D6C8A9",
+          "#FCEDCD"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Ivory Plate Paper",
+        "canonical": "oklch(96.3% 0.011 95.2)",
+        "tonalRamp": [
+          "#0D0B06",
+          "#27251F",
+          "#44423C",
+          "#63615A",
+          "#84827B",
+          "#A7A59E",
+          "#CBC9C1",
+          "#F1EFE7"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "oklch(98.5% 0.005 95.1)",
+        "tonalRamp": [
+          "#0C0B09",
+          "#262522",
+          "#43423F",
+          "#62615E",
+          "#83827F",
+          "#A6A5A1",
+          "#CAC9C5",
+          "#EFEEEA"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Linen Tint",
+        "canonical": "oklch(92.3% 0.024 88.2)",
+        "tonalRamp": [
+          "#0F0A02",
+          "#2A2518",
+          "#474134",
+          "#676152",
+          "#888272",
+          "#ABA594",
+          "#CFC9B8",
+          "#F5EEDD"
+        ]
+      },
+      "tint-deep": {
+        "role": "neutral",
+        "displayName": "Deep Linen",
+        "canonical": "oklch(88.7% 0.034 88.1)",
+        "tonalRamp": [
+          "#100A00",
+          "#2C2411",
+          "#49412D",
+          "#69604B",
+          "#8B826C",
+          "#AEA48D",
+          "#D2C8B1",
+          "#F8EED5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Field Ink",
+        "canonical": "oklch(34.1% 0.030 153.8)",
+        "tonalRamp": [
+          "#020F06",
+          "#19291E",
+          "#36473B",
+          "#546759",
+          "#75887A",
+          "#97AB9C",
+          "#BBCFC0",
+          "#E0F5E5"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Field Ink",
+        "canonical": "oklch(48.1% 0.048 142.7)",
+        "tonalRamp": [
+          "#011001",
+          "#162B15",
+          "#334931",
+          "#51694F",
+          "#728A70",
+          "#94AD92",
+          "#B8D2B5",
+          "#DDF7DA"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(87.3% 0.021 91.6)",
+        "tonalRamp": [
+          "#0E0B03",
+          "#292519",
+          "#464235",
+          "#656154",
+          "#878274",
+          "#AAA597",
+          "#CEC9BA",
+          "#F3EEDF"
+        ]
+      },
+      "pass-brick": {
+        "role": "error",
+        "displayName": "Pass Brick",
+        "canonical": "oklch(45.6% 0.114 32.3)",
+        "tonalRamp": [
+          "#1D0200",
+          "#480B03",
+          "#722315",
+          "#974535",
+          "#BD6655",
+          "#E38977",
+          "#FAB6A7",
+          "#FEE9E5"
+        ]
+      },
+      "pass-wash": {
+        "role": "error",
+        "displayName": "Pass Wash",
+        "canonical": "oklch(92.0% 0.024 44.3)",
+        "tonalRamp": [
+          "#130804",
+          "#2F211C",
+          "#4D3E38",
+          "#6D5D56",
+          "#8F7E77",
+          "#B3A199",
+          "#D7C5BD",
+          "#FDEAE2"
+        ]
+      },
+      "on-pass": {
+        "role": "error",
+        "displayName": "On Pass",
+        "canonical": "oklch(96.9% 0.010 48.6)",
+        "tonalRamp": [
+          "#0F0A08",
+          "#292421",
+          "#47403D",
+          "#66605C",
+          "#88817D",
+          "#ABA3A0",
+          "#CFC7C3",
+          "#F5EDE9"
+        ]
+      },
+      "scope-field": {
+        "role": "neutral",
+        "displayName": "Scope Field",
+        "canonical": "oklch(25.7% 0.018 158.5)",
+        "tonalRamp": [
+          "#050D08",
+          "#1E2822",
+          "#3A453E",
+          "#59655D",
+          "#7A867E",
+          "#9CA9A1",
+          "#C0CDC5",
+          "#E5F2EA"
+        ]
+      },
+      "reticle-ink": {
+        "role": "neutral",
+        "displayName": "Reticle Ink",
+        "canonical": "oklch(21.5% 0.011 151.2)",
+        "tonalRamp": [
+          "#080C09",
+          "#212722",
+          "#3E443F",
+          "#5D635E",
+          "#7E847F",
+          "#A0A7A2",
+          "#C4CBC6",
+          "#EAF1EB"
+        ]
+      },
+      "reticle-illumination": {
+        "role": "custom",
+        "displayName": "Illuminated Centre Red",
+        "canonical": "oklch(53.2% 0.192 25.7)",
+        "tonalRamp": [
+          "#1F0001",
+          "#4B0407",
+          "#7C1115",
+          "#B5111E",
+          "#DE4341",
+          "#FF736A",
+          "#FBB5AD",
+          "#FEE9E6"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Forest Night Ground",
+        "canonical": "oklch(22.8% 0.017 155.6)",
+        "tonalRamp": [
+          "#060D08",
+          "#1E2821",
+          "#3B453E",
+          "#5A645D",
+          "#7A867E",
+          "#9DA8A0",
+          "#C1CDC4",
+          "#E6F2EA"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "Forest Night Raised",
+        "canonical": "oklch(26.4% 0.019 160.9)",
+        "tonalRamp": [
+          "#050E09",
+          "#1D2822",
+          "#39453F",
+          "#58655E",
+          "#79867F",
+          "#9BA9A1",
+          "#BFCDC5",
+          "#E4F3EA"
+        ]
+      },
+      "night-tint": {
+        "role": "neutral",
+        "displayName": "Forest Night Tint",
+        "canonical": "oklch(30.9% 0.025 156.5)",
+        "tonalRamp": [
+          "#030E07",
+          "#1B2920",
+          "#38463D",
+          "#56665B",
+          "#77877C",
+          "#99AA9F",
+          "#BDCEC3",
+          "#E2F4E8"
+        ]
+      },
+      "night-pass": {
+        "role": "error",
+        "displayName": "Forest Night Pass",
+        "canonical": "oklch(75.3% 0.094 37.5)",
+        "tonalRamp": [
+          "#1B0300",
+          "#451101",
+          "#6A2D1A",
+          "#8E4D39",
+          "#B36E59",
+          "#D8907B",
+          "#FAB7A2",
+          "#FEE9E3"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Aim point",
+        "purpose": "The named AMX point to put on the kill zone."
+      },
+      "numeral": {
+        "displayName": "Range numeral",
+        "purpose": "The distance in the docked range panel."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Card and sheet titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and the hold line."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Chips, switches and field labels."
+      },
+      "caption": {
+        "displayName": "Plate caption",
+        "purpose": "Plate corner labels, pill sub-lines, tab labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sheet-lift",
+        "value": "0 1px 2px rgb(52 72 58 / .10), 0 6px 20px rgb(52 72 58 / .10)",
+        "purpose": "Bottom sheets and the magnifier loupe."
+      },
+      {
+        "name": "segment-raise",
+        "value": "0 1px 2px rgb(52 72 58 / .18)",
+        "purpose": "The selected segment of a switch."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Presses (160 ms), the aim glide (180 ms), verdict and banner rise (200 ms), sheet close (200 ms)."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.77, 0, 0.175, 1)",
+        "purpose": "The wind-clock arrow turning to a new hour (250 ms)."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Bottom sheets sliding up (280 ms)."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "opacity and colour only, 160 ms fades",
+        "purpose": "prefers-reduced-motion: no transforms, sheets fade."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone-narrow",
+        "value": "430px",
+        "purpose": "The chart hides its cm and energy columns below this."
+      },
+      {
+        "name": "content-max",
+        "value": "640px",
+        "purpose": "Content column and sheets stop growing."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action on a card or sheet.",
+      "html": "<button class=\"ds-btn-primary\">Measure a group</button>",
+      "css": ".ds-btn-primary { background: var(--forest, #34483A); color: var(--ivory, #F5F3EB); border: 1px solid var(--forest, #34483A); border-radius: 12px; min-height: 48px; padding: 10px 16px; font: 700 16px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2.5px solid #34483A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-btn\">Print a measuring target</button>",
+      "css": ".ds-btn { background: #FBFAF6; color: #2C3D31; border: 1px solid #87927B; border-radius: 12px; min-height: 48px; padding: 10px 16px; font: 700 16px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-btn:hover { background: #ECE5D4; } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2.5px solid #34483A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Species Chip",
+      "kind": "chip",
+      "refersTo": "chip-species",
+      "description": "One animal in the index strip; selected turns forest.",
+      "html": "<button class=\"ds-chip\">Laughing dove</button><button class=\"ds-chip ds-on\">Rabbit</button>",
+      "css": ".ds-chip { min-height: 44px; padding: 4px 12px; border-radius: 12px; border: 1px solid #DAD5C6; background: #FBFAF6; color: #4E654C; font: 700 14px 'Libre Franklin', system-ui, sans-serif; margin-right: 6px; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-chip.ds-on { background: #34483A; border-color: #34483A; color: #F5F3EB; } .ds-chip:active { transform: scale(0.97); } .ds-chip:focus-visible { outline: 2.5px solid #34483A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Segmented Switch",
+      "kind": "custom",
+      "refersTo": "toggle-segment",
+      "description": "Kill zone and pose switches.",
+      "html": "<div class=\"ds-seg\"><button class=\"ds-on\">Head</button><button>Heart-lung</button></div>",
+      "css": ".ds-seg { display: inline-flex; gap: 3px; padding: 3px; background: #ECE5D4; border-radius: 12px; } .ds-seg button { border: 0; background: transparent; min-height: 40px; padding: 8px 14px; border-radius: 9px; font: 700 14px 'Libre Franklin', system-ui, sans-serif; color: #4E654C; } .ds-seg button.ds-on { background: #FBFAF6; color: #2C3D31; box-shadow: 0 1px 2px rgb(52 72 58 / .18); } .ds-seg button:focus-visible { outline: 2.5px solid #34483A; }"
+    },
+    {
+      "name": "Verdict Pill",
+      "kind": "custom",
+      "refersTo": "verdict-pass",
+      "description": "Take it or Pass with the share inside and the remedy.",
+      "html": "<div class=\"ds-verdict ds-take\">Take it<small>92 % inside</small></div> <div class=\"ds-verdict ds-pass\">Pass<small>21 % inside</small><small>OK to 12 m</small></div>",
+      "css": ".ds-verdict { display: inline-block; text-align: center; border-radius: 999px; padding: 8px 14px; font: 800 15px/1.15 'Libre Franklin', system-ui, sans-serif; } .ds-verdict small { display: block; font-size: 12px; font-weight: 600; } .ds-verdict small + small { font-weight: 750; } .ds-take { background: #34483A; color: #F5F3EB; } .ds-pass { background: #8B3A2B; color: #FBF3EF; }"
+    },
+    {
+      "name": "Range Value",
+      "kind": "custom",
+      "refersTo": "range-value",
+      "description": "The rangefinder distance in the docked panel; tap for the keypad.",
+      "html": "<button class=\"ds-range\"><em>Range</em><b>37</b><span>m</span></button>",
+      "css": ".ds-range { height: 50px; min-width: 150px; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; border: 0; border-radius: 14px; background: #34483A; color: #F5F3EB; font-family: 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-range em { font-style: normal; font-size: 12px; font-weight: 700; opacity: .8; align-self: center; } .ds-range b { font-size: 36px; line-height: 50px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } .ds-range span { font-size: 18px; font-weight: 700; opacity: .85; } .ds-range:active { transform: scale(0.98); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Numbers and names in Setup, Weather and Check.",
+      "html": "<label class=\"ds-label\">Scope height (cm)<input class=\"ds-input\" value=\"5.0\"></label>",
+      "css": ".ds-label { display: block; font: 600 14px 'Libre Franklin', system-ui, sans-serif; color: #4E654C; } .ds-input { display: block; width: 100%; margin-top: 5px; min-height: 48px; padding: 10px 12px; border: 1px solid #87927B; border-radius: 12px; background: #F5F3EB; color: #2C3D31; font: 400 17px 'Libre Franklin', system-ui, sans-serif; } .ds-input:focus-visible { outline: 2.5px solid #34483A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Groups a tool or a setting.",
+      "html": "<div class=\"ds-card\"><h2>Scope</h2><p>Second focal plane: one mark is 1 mrad at 10x.</p></div>",
+      "css": ".ds-card { background: #FBFAF6; border: 1px solid #DAD5C6; border-radius: 16px; padding: 16px; font: 400 17px/1.45 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-card h2 { font-size: 20px; font-weight: 750; margin: 0 0 6px; letter-spacing: -0.01em; } .ds-card p { margin: 0; color: #4E654C; font-size: 15px; }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "card",
+      "description": "Five tabs fixed to the bottom.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-on\">Shoot</button><button>Chart</button><button>Weather</button><button>Setup</button><button>Check</button></nav>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: #F5F3EB; border-top: 1px solid #DAD5C6; padding: 4px 6px; } .ds-tabs button { border: 0; background: none; min-height: 49px; font: 700 12px 'Libre Franklin', system-ui, sans-serif; color: #4E654C; border-radius: 10px; } .ds-tabs button.ds-on { color: #2C3D31; background: #E3D9C1; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Field-Guide Plate",
+    "overview": "Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.\n\nIt is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large: one heavy answer at the top, the plate in the middle, the range control docked under the thumb. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, brick only for Pass.\n\nThe world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.",
+    "keyCharacteristics": [
+      "Ivory plate paper under forest ink; sand as the mount and the selection.",
+      "True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals.",
+      "One workhorse grotesque (Libre Franklin) with tabular, lining figures for every measurement.",
+      "Flat, tonal layering; one soft shadow for things that slide over the page.",
+      "Phone-first: the whole answer, the plate and the range control fit a 360 x 720 screen.",
+      "Forest night: the same palette inverted for low light, sand becoming the accent."
+    ],
+    "rules": [
+      {
+        "name": "The Red Means Pass Rule",
+        "body": "Brick red (pass-brick) is spent only on the Pass verdict and the banner that explains it. Setup notices, estimates and warnings about missing data use the sand-and-ink note style. If red appears anywhere else, the hunter learns to ignore it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Glass Belongs To The Scope Rule",
+        "body": "Inside the reticle circle, colours are the scope's, not the brand's: reticle ink for the posts, illuminated-centre red for the fine lines and dots, a pale glass field. Brand colours enter the glass only as the animal, its kill zone and the sage shot-spread ring.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Face Rule",
+        "body": "Libre Franklin carries everything, from the 46 px aim point to the 12 px plate captions. Hierarchy comes from weight (400 to 800) and size, never from a second family.",
+        "section": "typography"
+      },
+      {
+        "name": "The Measurement Voice Rule",
+        "body": "Labels name the quantity and the unit (\"Head 1.4 cm\", \"80 % of shots\", \"Side focus 40 yd\"). No eyebrows, no decorative kickers, no numbering for its own sake.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Surfaces sit flat on the ivory ground, separated by tint and hairlines. Only bottom sheets and the magnifier loupe lift, with the single soft shadow token.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill in the first glance, above the plate.",
+      "Do size the plate to the viewport height so the whole circle shows above the docked range panel on a 360 x 720 phone.",
+      "Do label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).",
+      "Do give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.",
+      "Do keep touch targets at 44 px or more for anything used in the field (chips, toggles, steppers, keypad keys).",
+      "Do write the hold as the reticle feature first (\"2nd dot\", \"1½ bar\") and the offset second (\"0.2 higher\")."
+    ],
+    "donts": [
+      "Don't use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.",
+      "Don't use red for anything but Pass, and don't fill warnings with the Pass wash.",
+      "Don't use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.",
+      "Don't draw animals from stacked geometric primitives; use the silhouettes or a single organic outline.",
+      "Don't let the plate's labels or the scale bar run over the scope ring; keep them inside the mount's corners.",
+      "Don't add slow, bouncy or decorative motion; nothing on the Shoot tab moves except in answer to the hunter's input."
+    ]
+  }
+}
