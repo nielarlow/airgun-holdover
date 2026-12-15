@@ -31,16 +31,18 @@ function reticleMarkup() {
 }
 
 export class ReticleView {
+  static count = 0;
   constructor(host) {
     this.host = host;
     this.zoom = false;
     const svg = el('svg', { class: 'reticle-svg', role: 'img', 'aria-label': 'Your AMX reticle with the target placed where the hold puts it' });
-    svg.innerHTML = `<defs><radialGradient id="glass" cx="50%" cy="46%" r="54%"><stop offset="0" class="g0"/><stop offset="0.72" class="g1"/><stop offset="1" class="g2"/></radialGradient>
-      <clipPath id="view"><circle r="14.6"/></clipPath></defs>
+    const n = ++ReticleView.count; // each plate gets its own ids: a second reticle (Target view) must not borrow the first one's defs
+    svg.innerHTML = `<defs><radialGradient id="glass${n}" cx="50%" cy="46%" r="54%"><stop offset="0" class="g0"/><stop offset="0.72" class="g1"/><stop offset="1" class="g2"/></radialGradient>
+      <clipPath id="view${n}"><circle r="14.6"/></clipPath></defs>
       <rect class="ret-bg" x="-40" y="-40" width="80" height="80"/>
-      <circle class="ret-glass" r="14.6" fill="url(#glass)"/>`;
+      <circle class="ret-glass" r="14.6" fill="url(#glass${n})"/>`;
     this.svg = svg;
-    const clip = el('g', { 'clip-path': 'url(#view)' });
+    const clip = el('g', { 'clip-path': `url(#view${n})` });
     this.aim = el('g', { class: 'aimgroup' });
     this.animal = el('g', { class: 'animal' });
     this.animalInner = el('g', { class: 'animal-shape' });
@@ -89,7 +91,7 @@ export class ReticleView {
     const k = cmToMarks;
     const hasAnimal = !!(animal && animal.geo && k > 0);
     this.animal.style.display = hasAnimal ? '' : 'none';
-    this.kz.style.display = hasAnimal ? '' : 'none';
+    this.kz.style.display = hasAnimal && !animal.hideZone ? '' : 'none';
     this.ring.style.display = hasAnimal ? 'none' : '';
     if (hasAnimal) {
       const g = animal.geo;

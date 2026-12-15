@@ -206,7 +206,7 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 
 ## Layout
 
-Phone-first, one column, content at most 640px wide with a 14px gutter. The Shoot tab is a fixed first-viewport composition: a slim top bar (profile left, magnification stepper right), the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the answer (aim point with the verdict pill beside it, the hold line, the dial and side-focus line), then the plate. The range panel and the five-tab bar are fixed to the bottom. The scope circle is sized to the viewport height (100svh minus 462px, between 220 and 360px), so the whole plate shows above the range panel on his OPPO's 360 x 720 app area. Other tabs stack cards with 12px between them; forms use two- or three-column grids whose fields align at the bottom. On narrow phones the chart drops its centimetre and energy columns.
+Phone-first, one column, content at most 640px wide with a 14px gutter. Two shooting views share one docked range panel: Hunt, for instant answers in the field, and Target, a calmer scrolling page for paper at known distances. Hunt is a fixed first-viewport composition: a slim top bar (profile left, magnification stepper right), the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the answer (aim point with the verdict pill beside it, the hold line, the dial and side-focus line), then the plate. The range panel and the five-tab bar (Hunt, Target, Chart, Weather, Setup) are fixed to the bottom; on Hunt the panel's second row is three quick-adjust tiles, on Target it is eight quick distances. The scope circle is sized to the viewport height (100svh minus 462px, between 220 and 360px), so the whole plate shows above the range panel on his OPPO's 360 x 720 app area. Other tabs stack cards with 12px between them; forms use two- or three-column grids whose fields align at the bottom. On narrow phones the chart drops its centimetre and energy columns.
 
 ## Elevation & Depth
 
@@ -249,6 +249,12 @@ Soft, consistent corners: 12px for controls, 16px for cards, 22px for the plate 
 
 ### The Plate (signature)
 The scope view mounted on sand: the AMX reticle drawn from Hawke's geometry (posts in reticle ink, illuminated centre lines and dots in red), the animal silhouette at true size, its kill zone in sand with a forest ring, the shot spread as a dashed sage ellipse, and corner labels for the zone, the spread share, zoom and a live scale bar. Small kill zones zoom the centre to 2.5x automatically, labelled "Centre x2.5". The overlay glides 180ms to a new hold.
+
+### Quick-Adjust Tiles
+Three equal tiles under the range on Hunt: Side focus, Wind and Slope, each an icon, a 12px label and a 15px value, 44px tall on the background paper. A tap opens a bottom sheet that changes the value at once (steppers, presets, a wind clock, a keypad that teaches the side-focus wheel).
+
+### Shot Steps (Target)
+A numbered list on a card: power, side focus, elevation, wind, shoot. Each row has a linen number disc, a 13px label, a 19px value with a 14px explanation, and its adjust control on the right.
 
 ### Verdict Pill
 Take it in forest, Pass in brick, with the share of shots inside and, on a Pass, the distance it becomes fine ("OK to 12 m"). It rises 200ms into view only when the verdict changes.

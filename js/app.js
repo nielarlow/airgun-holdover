@@ -6,9 +6,10 @@ import { hitProbability, ellipseK, spreadAt, verdict, rangeFromSize } from './sh
 import { pooledSigma } from './groupmath.js';
 import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
-import { dialClicks, focusSetting } from './scopeset.js';
+import { dialClicks, focusSetting, parseFocusMarks } from './scopeset.js';
+import { FACES, faceGeometry, faceThumb } from './targets.js';
 
-const VERSION = '2.0.2';
+const VERSION = '2.1.0';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -28,7 +29,7 @@ function defaultState() {
     cond: { tC: 20, rh: 40, pMode: 'alt', pPa: 101325, seaPa: 101325, altM: 0, source: 'manual', fetchedAt: null,
             windSpeed: 0, windClock: 3, angleDeg: 0, slopeDir: 1, wx: null, shootDir: null },
     range: 30, rangeSource: 'rf', chart: { ...CHART_DEFAULT }, units: { v: 'ms', e: 'J', wind: 'ms' },
-    theme: 'auto', tvMode: 'v', zoomPref: null,
+    theme: 'auto', tvMode: 'v', zoomPref: null, tface: 'holdover', aimMode: 'dial', tZoomPref: null,
     target: { animalId: 'laughing-dove', zone: 'head', pose: 'side' },
     animalOverrides: {},
     shotCheck: { threshold: 0.8, windSd: 1.0, rangeSd: 0.5, speedSd: 4, sigmaMrad: null, minNoneFtlb: 10 },
@@ -279,9 +280,6 @@ function niceBar(pxPerCm) {
 
 function renderShoot() {
   renderHeader();
-  $('rangeNum').textContent = fx(S.range, S.range % 1 ? 1 : 0);
-  $('rangeSrc').textContent = S.rangeSource === 'size' ? 'By size' : 'Range';
-  renderQuick();
   renderToggles();
   if (!reticle) reticle = new ReticleView($('reticleBox'));
   const ans = $('answer'), det = $('details');
@@ -324,7 +322,7 @@ function renderShoot() {
   const dial = dialClicks(row.holdMrad, row.windMrad, scope.clickMrad), sf = focusOf(p, R);
   ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
     `<div class="holdline">${hl}</div>` +
-    `<div class="dialrow"><span>${dial.text ? `Or dial <b>${dial.text}</b>` : 'No clicks to dial'}</span><span>Side focus <b>${esc(sf.main)}</b></span></div>`;
+    `<div class="dialrow"><span>${dial.text ? `Or dial <b>${dial.text}</b> clicks` : 'Nothing to dial'}</span></div>`;
 
   // the plate
   const k = 10 / (R * m); // reticle marks per cm at this range and power
@@ -646,8 +644,8 @@ async function gpsAltitude() {
     st.textContent = `No GPS altitude (${e.message || 'error'}). Type your altitude in.`;
   }
 }
-async function measureTilt() {
-  const st = $('tiltStatus');
+async function measureTilt(statusId = 'tiltStatus') {
+  const st = $(statusId) || $('tiltStatus');
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const r = await DeviceOrientationEvent.requestPermission();
@@ -828,15 +826,175 @@ function startMeasure() {
   });
 }
 
+// ---------------- quick adjust: side focus, wind, slope ----------------
+function renderAdjRow() {
+  const p = P(), R = S.range, sf = focusOf(p, R), c = S.cond, ws = c.windSpeed || 0, ang = c.angleDeg || 0;
+  const arrow = ws > 0 ? `<i class="windarrow" style="transform:rotate(${(c.windClock % 12) * 30 + 180}deg)">${icon('arrow-up')}</i>` : icon('wind');
+  $('adjRow').innerHTML =
+    `<button class="adj" type="button" data-adj="focus">${icon('eye')}<span>Side focus<b>${esc(sf.main)}</b></span></button>` +
+    `<button class="adj" type="button" data-adj="wind">${arrow}<span>Wind<b>${ws > 0 ? windDisp(ws) : 'none'}</b></span></button>` +
+    `<button class="adj" type="button" data-adj="slope">${icon('mountains')}<span>${Math.abs(ang) < 0.5 ? 'Slope' : ang > 0 ? 'Uphill' : 'Downhill'}<b>${Math.abs(ang) < 0.5 ? 'level' : `${fx(Math.abs(ang), 0)}°`}</b></span></button>`;
+}
+const keypadHTML = attr => ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
+  .map(k => `<button class="key" type="button" ${attr}="${k}" aria-label="${k === 'back' ? 'Delete' : k}">${k === 'back' ? icon('backspace') : k}</button>`).join('');
+
+let fk = '';
+function openFocusSheet() { fk = ''; renderFocusSheet(); }
+function renderFocusSheet() {
+  const p = P(), R = S.range, sf = focusOf(p, R), marks = parseFocusMarks(p.sfMarks);
+  const r0 = fx(R, R % 1 ? 1 : 0);
+  openSheet(`<div class="sheethead"><h2>Side focus for ${r0} m</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+    `<div class="sfbig">${esc(sf.main)}<small>${sf.calibrated ? `from your ${marks.length} wheel marks` : `the printed ${sf.unit === 'm' ? 'metre' : 'yard'} mark for ${r0} m`}${sf.closest ? ', its closest focus' : ''}</small></div>` +
+    `<h3>Teach it your wheel</h3>` +
+    `<p class="sub">Focus on something at exactly ${r0} m until it is sharp and the reticle stays put on it when you move your head. Then type what the wheel reads and save.</p>` +
+    `<div class="kpdisp" id="fkDisp">${fk || '0'}<span>on the wheel</span></div>` +
+    `<div class="keypad">${keypadHTML('data-fkey')}</div>` +
+    `<button class="key ok" type="button" data-fsave>Save for ${r0} m</button>` +
+    (marks.length ? `<h3>Your wheel marks</h3><div class="marklist">${marks.map(mk => `<div><span><b>${fx(mk.d, mk.d % 1 ? 1 : 0)} m</b> reads ${fx(mk.reading, mk.reading % 1 ? 1 : 0)}</span><button class="btn" type="button" data-fdel="${mk.d}">Remove</button></div>`).join('')}</div>` +
+      (marks.length < 2 ? '<p class="sub">Save one more distance and the app works out every distance in between.</p>' : '<p class="sub">Two near and one far mark cover the whole wheel best, for example 12, 25 and 50 m.</p>') : ''));
+}
+function focusKey(k) {
+  if (k === 'back') fk = fk.slice(0, -1);
+  else if (k === '.') { if (!fk.includes('.')) fk = (fk || '0') + '.'; }
+  else if (fk.replace('.', '').length < 4) fk += k;
+  const d = $('fkDisp'); if (d) d.innerHTML = `${fk || '0'}<span>on the wheel</span>`;
+}
+function setFocusMarks(list) {
+  P().sfMarks = list.map(x => `${fx(x.d, x.d % 1 ? 1 : 0)} = ${fx(x.reading, x.reading % 1 ? 1 : 0)}`).join('\n');
+  save();
+}
+function focusSave() {
+  const v = num(fk); if (!Number.isFinite(v)) return;
+  const R = Math.round(S.range * 2) / 2;
+  setFocusMarks([...parseFocusMarks(P().sfMarks).filter(x => Math.abs(x.d - R) > 0.25), { d: R, reading: v }].sort((a, b) => a.d - b.d));
+  fk = ''; render(); renderFocusSheet();
+}
+function focusDelete(d) {
+  setFocusMarks(parseFocusMarks(P().sfMarks).filter(x => Math.abs(x.d - d) > 0.01).sort((a, b) => a.d - b.d));
+  render(); renderFocusSheet();
+}
+
+const WIND_UNITS = { ms: { k: 1, step: 0.5, pre: [0, 1, 2, 3, 4, 5, 6, 8], label: 'm/s' }, kmh: { k: 3.6, step: 1, pre: [0, 5, 10, 15, 20, 25, 30], label: 'km/h' }, mph: { k: 2.23694, step: 1, pre: [0, 2, 4, 6, 8, 10, 15], label: 'mph' } };
+function clockHTML(cur, attr, size = 200, rad = 78) {
+  let h = '';
+  for (let k = 1; k <= 12; k++) {
+    const ang = (k % 12) * Math.PI / 6, c = size / 2;
+    h += `<button type="button" role="radio" ${attr}="${k % 12}" aria-checked="${(k % 12) === cur}" style="left:${c + rad * Math.sin(ang)}px;top:${c - rad * Math.cos(ang)}px" aria-label="From ${k} o'clock">${k}</button>`;
+  }
+  return h;
+}
+function openWindSheet() { renderWindSheet(); }
+function renderWindSheet() {
+  const c = S.cond, u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms, ws = c.windSpeed || 0, shown = ws * u.k, cl = c.windClock % 12;
+  openSheet(`<div class="sheethead"><h2>Wind</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+    `<div class="sizebig"><button class="step" type="button" data-wstep="-1" aria-label="Less wind">${icon('minus')}</button><output>${fx(shown, u.step < 1 ? 1 : 0)}<small>${u.label}</small></output><button class="step" type="button" data-wstep="1" aria-label="More wind">${icon('plus')}</button></div>` +
+    `<div class="quick presets">${u.pre.map(v => `<button type="button" data-wpre="${v / u.k}" class="${Math.abs(shown - v) < 0.01 ? 'on' : ''}">${v}</button>`).join('')}</div>` +
+    `<p class="sub">It comes from: 12 is from the target, 3 from your right.</p>` +
+    `<div class="clock mini" role="radiogroup" aria-label="Wind direction">${clockHTML(cl, 'data-wclock')}<div class="ctr"><span>from</span><b>${clockName(cl)}</b><span>${crossFraction(cl)}</span></div></div>` +
+    `<button class="btn primary" type="button" data-close style="width:100%">Done</button>`);
+}
+function windSet(ms) { S.cond.windSpeed = Math.max(0, Math.min(30, Math.round(ms * 100) / 100)); save(); render(); renderWindSheet(); }
+function windStep(dir) { const u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms; windSet(((S.cond.windSpeed || 0) * u.k + dir * u.step) / u.k); }
+
+function openSlopeSheet() { renderSlopeSheet(); }
+function renderSlopeSheet() {
+  const ang = S.cond.angleDeg || 0, dir = ang < 0 ? -1 : ang > 0 ? 1 : (S.cond.slopeDir || 1);
+  openSheet(`<div class="sheethead"><h2>Uphill or downhill</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+    `<div class="sizebig"><button class="step" type="button" data-sstep="-1" aria-label="One degree less">${icon('minus')}</button><output>${fx(Math.abs(ang), 0)}°<small>${Math.abs(ang) < 0.5 ? 'level' : ang > 0 ? 'uphill' : 'downhill'}</small></output><button class="step" type="button" data-sstep="1" aria-label="One degree more">${icon('plus')}</button></div>` +
+    `<div class="segline" role="radiogroup" aria-label="Uphill or downhill"><button type="button" role="radio" data-sdir="1" aria-checked="${dir > 0}">Uphill</button><button type="button" role="radio" data-sdir="-1" aria-checked="${dir < 0}">Downhill</button></div>` +
+    `<div class="quick presets">${[0, 5, 10, 15, 20, 25, 30].map(v => `<button type="button" data-spre="${v}" class="${Math.abs(Math.abs(ang) - v) < 0.5 ? 'on' : ''}">${v}°</button>`).join('')}</div>` +
+    `<button class="btn" type="button" data-tilt style="width:100%;margin-top:12px">${icon('mountains')}Measure with the phone on the scope</button>` +
+    `<p class="sub" id="tiltStatus2">Use the angle your rangefinder shows, and the distance along the line of sight.</p>` +
+    `<button class="btn primary" type="button" data-close style="width:100%;margin-top:6px">Done</button>`);
+}
+function slopeSet(a) { S.cond.angleDeg = Math.max(-60, Math.min(60, Math.round(a))); if (S.cond.angleDeg) S.cond.slopeDir = S.cond.angleDeg < 0 ? -1 : 1; save(); render(); renderSlopeSheet(); }
+
+// ---------------- target view ----------------
+let tReticle = null, tLastZoom = false;
+function renderTarget() {
+  renderHeader();
+  const p = P(), R = S.range, face = FACES.find(f => f.id === S.tface) || FACES[0];
+  $('faces').innerHTML = FACES.map(f => `<button type="button" class="chip sp" role="radio" data-face="${f.id}" aria-checked="${f.id === face.id}">${faceThumb(f)}<span>${esc(f.name)}</span></button>`).join('');
+  document.querySelectorAll('[data-aimmode]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.aimmode === S.aimMode)));
+  if (!tReticle) tReticle = new ReticleView($('tReticleBox'));
+  const ans = $('tAnswer'), steps = $('tSteps');
+  const prob = setupProblem(p) || condProblem();
+  if (prob) { ans.innerHTML = `<div class="holdline">${esc(prob)}</div>`; steps.innerHTML = ''; return; }
+  let sc;
+  try { sc = shotRows(p, [R], { head: face.bullCm, heart: face.bullCm, ftlb: 0 }, 'head')[0]; } catch (e) { ans.innerHTML = `<div class="holdline">${esc(e.message)}</div>`; return; }
+  if (!sc || !sc.reached) { ans.innerHTML = `<div class="holdline">The pellet does not reach ${fx(R, 0)} m.</div>`; steps.innerHTML = ''; return; }
+  const row = sc.row, scope = scopeOf(p), m = mpm(p, p.mag);
+  const vMarks = row.holdMrad / m, hMarks = row.windMrad / m, dv = describeVertical(vMarks);
+  const dial = dialClicks(row.holdMrad, row.windMrad, scope.clickMrad), sf = focusOf(p, R);
+  const dialMode = S.aimMode === 'dial', windy = Math.abs(row.driftCm) >= 0.05;
+  const kk = ellipseK(S.shotCheck.threshold), groupCm = 2 * kk * Math.max(sc.sp.sx, sc.sp.sy);
+  const pct = sc.p > 0.995 ? 'over 99' : Math.round(sc.p * 100);
+  const thr = Math.round(S.shotCheck.threshold * 100);
+  const upTxt = dial.up ? `${Math.abs(dial.up)} ${dial.up > 0 ? 'up' : 'down'}` : '';
+  const windTxt = windy ? `${fx(Math.abs(hMarks), 1)} ${Math.abs(hMarks) > 0.95 && Math.abs(hMarks) < 1.05 ? 'mark' : 'marks'} ${hMarks > 0 ? 'right' : 'left'}` : '';
+  const big = dialMode ? (upTxt ? `Dial ${upTxt}` : 'No dialling') : dv.point;
+  const small = dialMode ? (upTxt ? 'clicks' : '') : dv.fine;
+  ans.innerHTML = `<div class="point long">${esc(big)}${small ? `<small>${esc(small)}</small>` : ''}</div>` +
+    `<div class="verdict none" role="status">${pct} %<small>in the bull</small></div>` +
+    `<div class="holdline">${dialMode ? `Then the crosshair centre on the bull${windy ? `, held <b>${windTxt}</b> for wind` : ''}`
+      : `${Math.abs(vMarks) < 0.15 ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${vMarks > 0 ? 'over' : 'under'}</b>${Math.abs(row.holdCm) >= 0.05 ? ` (${fx(Math.abs(row.holdCm), 1)} cm)` : ''}`}${windy ? `, <b>${windTxt}</b>` : ''}`}</div>` +
+    `<div class="dialrow"><span>${thr} % of shots inside <b>${fx(groupCm, 1)} cm</b></span><span>Side focus <b>${esc(sf.main)}</b></span></div>`;
+
+  // the plate: the paper at the hold (or centred when the elevation is dialled)
+  const k = 10 / (R * m), aimY = dialMode ? 0 : vMarks, aimX = -hMarks;
+  const boxW = $('tReticleBox').getBoundingClientRect().width || 300;
+  const FULL = 15.2, kzPx = face.bullCm * k * boxW / (2 * FULL), aimMax = Math.max(Math.abs(aimY), Math.abs(aimX));
+  const want = S.tZoomPref == null ? kzPx < 24 : S.tZoomPref;
+  const viewR = Math.max(FULL / Math.max(2.5, kzPx > 0 ? 24 / kzPx : 2.5), aimMax + 1.6, 2.4);
+  const zoom = want && viewR < FULL * 0.8, factor = Math.round(FULL / viewR * 2) / 2;
+  tLastZoom = zoom;
+  tReticle.setZoom(zoom ? viewR : false);
+  const zb = $('tZoomBtn');
+  zb.setAttribute('aria-pressed', String(zoom));
+  zb.setAttribute('aria-label', zoom ? `Zoomed ${fx(factor, 1)} times on the centre; show the whole reticle` : 'Zoom in on the centre');
+  zb.innerHTML = zoom ? `<span>×${factor % 1 ? fx(factor, 1) : factor}</span>` : icon('magnifying-glass-plus');
+  zb.hidden = !zoom && aimMax + 1.6 >= FULL * 0.8;
+  const geo = faceGeometry(face);
+  tReticle.update({ aimX, aimY, cmToMarks: k, animal: { geo, zone: 'head', killCm: face.bullCm, key: face.id, hideZone: true }, spread: { rx: kk * sc.sp.sx, ry: kk * sc.sp.sy } });
+  const pxPerCm = k * boxW / (2 * tReticle.R), L = niceBar(pxPerCm);
+  $('tZone').innerHTML = `<b>Bull</b>${fx(face.bullCm * 10, 0)} mm`;
+  $('tSpread').innerHTML = `<b><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"/></svg>${thr} %</b>of shots`;
+  $('tScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
+
+  // the shot, step by step
+  const list = [
+    { t: 'Power', v: `${fx(p.mag, 0)}×`, s: scope.ffp ? '' : Math.abs(p.mag - scope.calMag) < 0.01 ? 'the marks are 1 mrad at this power' : `one mark is ${fx(m, 3)} mrad at this power`,
+      a: `<button class="iconbtn" type="button" data-act="magdn" aria-label="Lower the power">${icon('minus')}</button><button class="iconbtn" type="button" data-act="magup" aria-label="Raise the power">${icon('plus')}</button>` },
+    { t: 'Side focus', v: sf.main, s: sf.calibrated ? 'from your wheel marks' : 'printed mark; teach it your wheel for an exact setting', a: `<button class="btn" type="button" data-act="focus">Teach</button>` },
+    dialMode ? { t: 'Elevation', v: upTxt ? `Dial ${upTxt}` : 'No clicks', s: `from your ${fx(p.zeroM, 0)} m zero (${fx(Math.abs(row.holdMrad), 2)} mrad); back to zero afterwards` }
+      : { t: 'Elevation', v: dv.point + (dv.fine ? `, ${dv.fine}` : ''), s: `${fx(Math.abs(vMarks), 1)} marks ${vMarks >= 0 ? 'over' : 'under'}, ${fx(Math.abs(row.holdCm), 1)} cm ${row.holdCm >= 0 ? 'high' : 'low'}` },
+    { t: 'Wind', v: windy ? `Hold ${windTxt}` : 'None set', s: windy ? `${fx(Math.abs(row.driftCm), 1)} cm, or dial ${Math.abs(dial.right)} ${dial.right > 0 ? 'right' : 'left'}` : 'set it when the grass or flags move', a: `<button class="btn" type="button" data-act="wind">Wind</button>` },
+    { t: 'Shoot', v: dialMode ? 'Crosshair centre on the bull' : `${dv.point} on the bull`, s: `${thr} % of shots should land inside ${fx(groupCm, 1)} cm, ${pct} % in the ${fx(face.bullCm * 10, 0)} mm bull. Then measure the group below.` }
+  ];
+  steps.innerHTML = list.map(st => `<li><span class="st-t">${st.t}</span><span class="st-v">${esc(st.v)}${st.s ? `<small>${esc(st.s)}</small>` : ''}</span>${st.a ? `<span class="st-a">${st.a}</span>` : ''}</li>`).join('');
+}
+
 // ---------------- render dispatch ----------------
+function renderDock() {
+  const d = $('rangeDock'), on = tab === 'shoot' || tab === 'check';
+  d.hidden = !on;
+  document.body.classList.toggle('docked', on);
+  if (!on) return;
+  d.classList.toggle('hunt', tab === 'shoot');
+  d.classList.toggle('target', tab === 'check');
+  $('rangeNum').textContent = fx(S.range, S.range % 1 ? 1 : 0);
+  $('rangeSrc').textContent = S.rangeSource === 'size' ? 'By size' : 'Range';
+  if (tab === 'shoot') renderAdjRow(); else renderQuick();
+}
 function render() {
   document.body.classList.toggle('shoot', tab === 'shoot');
+  renderDock();
   renderInstallBar();
   if (tab === 'shoot') renderShoot();
   else if (tab === 'chart') renderChart();
   else if (tab === 'weather') renderWeather();
   else if (tab === 'setup') renderSetup();
-  else if (tab === 'check') renderCheck();
+  else if (tab === 'check') { renderTarget(); renderCheck(); }
 }
 
 // ---------------- events ----------------
@@ -844,7 +1002,7 @@ function setRange(r, src) {
   if (!Number.isFinite(r)) return;
   S.range = Math.max(1, Math.min(400, Math.round(r * 10) / 10));
   if (src) S.rangeSource = src;
-  save(); renderShoot();
+  save(); render();
 }
 function bind() {
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
@@ -865,6 +1023,16 @@ function bind() {
     if (e.target === sheet) { closeSheet(); return; }
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.key) { keypadPress(t.dataset.key); return; }
+    if (t.dataset.fkey) { focusKey(t.dataset.fkey); return; }
+    if ('fsave' in t.dataset) { focusSave(); return; }
+    if (t.dataset.fdel) { focusDelete(num(t.dataset.fdel)); return; }
+    if (t.dataset.wstep) { windStep(num(t.dataset.wstep)); return; }
+    if (t.dataset.wpre) { windSet(num(t.dataset.wpre)); return; }
+    if (t.dataset.wclock) { S.cond.windClock = num(t.dataset.wclock); save(); render(); renderWindSheet(); return; }
+    if (t.dataset.sstep) { slopeSet((S.cond.angleDeg || 0) + num(t.dataset.sstep) * (S.cond.slopeDir || 1)); return; }
+    if (t.dataset.spre) { slopeSet(num(t.dataset.spre) * (S.cond.slopeDir || 1)); return; }
+    if (t.dataset.sdir) { S.cond.slopeDir = num(t.dataset.sdir); slopeSet(S.cond.slopeDir * Math.abs(S.cond.angleDeg || 0)); return; }
+    if ('tilt' in t.dataset) { measureTilt('tiltStatus2').then(() => { if ($('sheet').open && $('tiltStatus2')) renderSlopeSheet(); }); return; }
     if ('close' in t.dataset) { closeSheet(); return; }
     if (t.dataset.mag) { P().mag = num(t.dataset.mag); save(); closeSheet(); render(); }
     else if (t.dataset.prof) { S.activeId = t.dataset.prof; save(); closeSheet(); render(); }
@@ -885,6 +1053,18 @@ function bind() {
   document.querySelectorAll('[data-pose]').forEach(b => b.addEventListener('click', () => { S.target.pose = b.dataset.pose; save(); renderShoot(); }));
   $('rangeBtn').addEventListener('click', openKeypad);
   $('bySizeBtn').addEventListener('click', openBySize);
+  $('adjRow').addEventListener('click', e => {
+    const b = e.target.closest('[data-adj]'); if (!b) return;
+    if (b.dataset.adj === 'focus') openFocusSheet(); else if (b.dataset.adj === 'wind') openWindSheet(); else openSlopeSheet();
+  });
+  $('faces').addEventListener('click', e => { const b = e.target.closest('[data-face]'); if (!b) return; S.tface = b.dataset.face; S.tZoomPref = null; save(); render(); });
+  document.querySelectorAll('[data-aimmode]').forEach(b => b.addEventListener('click', () => { S.aimMode = b.dataset.aimmode; save(); render(); }));
+  $('tZoomBtn').addEventListener('click', () => { S.tZoomPref = !tLastZoom; save(); render(); });
+  $('tSteps').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const a = b.dataset.act;
+    if (a === 'magdn') stepMag(-1); else if (a === 'magup') stepMag(1); else if (a === 'focus') openFocusSheet(); else if (a === 'wind') openWindSheet();
+  });
   document.querySelectorAll('.step[data-step]').forEach(b => b.addEventListener('click', () => setRange(Math.round(S.range) + num(b.dataset.step), 'rf')));
   $('quick').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -951,7 +1131,7 @@ function bind() {
   document.querySelectorAll('[data-slope]').forEach(b => b.addEventListener('click', () => {
     S.cond.slopeDir = num(b.dataset.slope); S.cond.angleDeg = S.cond.slopeDir * Math.abs(S.cond.angleDeg || 0); save(); renderWeather();
   }));
-  $('tiltBtn').addEventListener('click', measureTilt);
+  $('tiltBtn').addEventListener('click', () => measureTilt());
   const pNum = (id, fn, after) => $(id).addEventListener('input', () => { const v = num($(id).value); if (Number.isFinite(v)) { fn(P(), v); save(); if (after) after(); } });
   $('profSel').addEventListener('change', () => { S.activeId = $('profSel').value; save(); renderSetup(); });
   $('profName').addEventListener('input', () => { P().name = $('profName').value.slice(0, 40) || 'Profile'; save(); renderHeader(); });

@@ -36,27 +36,30 @@ Either way: Setup → Back up now and then. Only "Get weather here" needs the in
 
 ## Using it
 
-- **Shoot**: pick the animal in the strip at the top (or "Aim ring only"), the kill zone (head or
-  heart-lung) and how it stands (side-on or facing). Set the distance (−/+, slider, quick buttons, tap
-  the number for a keypad, or **By size**: count how many marks the animal covers). The big words are
-  the AMX point to put on the kill zone (e.g. "2½ bar, 0.2 higher"), under them the hold in marks and
-  centimetres, and the pill says **Take it** or **Pass** with the share of shots that would land in the
-  kill zone (you choose the share, 80 % by default). The picture is your AMX reticle at the
-  magnification in the top bar, with the animal drawn to scale where the hold puts it, its kill zone,
-  and a dashed ring that holds that share of your shots. Tap "Zoom in on the centre" for small birds.
-- **Chart**: holds for set distances, and the distance at which each AMX mark is on (like
-  Hawke's booklet charts, but for your rifle).
-- **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and wind; or GPS
-  altitude with no signal; or type it in. Wind by clock face (12 = from the target). Slope by
-  rangefinder angle or the phone's tilt sensor.
-- **Setup**: rifle speed, scope, scope height, zero, pellet/slug, how strict take it or pass is, every
-  animal's size, kill zones and minimum energy, theme (follows the phone, light, or Forest night),
-  profiles, backup.
-- **Check**: **measure your groups**: print the measuring target (A4, at 100 %), shoot a group, photograph
-  it, drag the four numbered dots onto the corner markers, then tap each hole and size the circle to it.
-  The app straightens the photo, so the group comes out in real millimetres and mrad, and your measured
-  spread then drives take it or pass. Also the paper-checking steps and tools to true the speed or BC from
-  a group, measure the reticle at your magnification and work out the scope height.
+- **Hunt** (quick answers in the field): pick the animal in the strip (or "Aim ring only"), the kill zone
+  (head or heart-lung) and how it stands (side-on or facing), then set the distance (−/+, tap the number for
+  a keypad, or **By size**: count how many marks the animal covers). The big words are the AMX point to put
+  on the kill zone, under them the hold in marks and centimetres and the clicks if you would rather dial.
+  The pill says **Take it** or **Pass** with the share of shots that would land in the kill zone and, on a
+  pass, the distance it becomes fine. The picture is your AMX reticle at the power in the top bar, with the
+  animal to scale where the hold puts it; small kill zones zoom the centre automatically. Three tiles under
+  the distance adjust things in one tap: **Side focus** (the wheel setting for this distance, and *teach it
+  your wheel*: focus on something at the set distance and save what the wheel reads; two or more saved
+  distances give an exact setting for every distance), **Wind** (speed and clock direction) and **Slope**.
+- **Target** (calm paper shooting at known distances): pick the paper (the printable Holdover target, or a
+  25, 50 or 100 mm bull) and **Dial the turret** or **Hold on the reticle**. The paper is drawn on your
+  reticle true size, with the ring that holds 80 % of your shots, and the shot is set up step by step:
+  power, side focus, elevation (clicks from your zero, or the hold), wind, and where to aim. Below that:
+  print the measuring target, **measure a group** from a photo (drag the four dots onto the corner markers,
+  tap each hole; the app straightens the photo so the group comes out in real millimetres), true the speed
+  from a group, check the reticle at your power and measure the scope height.
+- **Chart**: holds, clicks and side-focus settings for set distances, and the distance at which each AMX
+  mark is on (like Hawke's booklet charts, but for your rifle).
+- **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and wind; or GPS altitude with
+  no signal; or type it in. Wind by clock face (12 = from the target). Slope by rangefinder angle or the
+  phone's tilt sensor.
+- **Setup**: rifle speed, scope, scope height, zero, side-focus wheel, pellet or slug, how strict take it or
+  pass is, every animal's size, kill zones and minimum energy, theme, profiles, backup.
 
 ## Before trusting it on game
 

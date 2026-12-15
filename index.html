@@ -28,7 +28,7 @@
   </header>
 
   <main id="views">
-    <section id="v-shoot" class="view active" aria-label="Shoot">
+    <section id="v-shoot" class="view active" aria-label="Hunt">
       <div id="installBar" class="banner info" hidden></div>
       <div class="targetbar"><div class="strip" id="strip" role="radiogroup" aria-label="Animal"></div></div>
       <div class="toggles">
@@ -52,15 +52,6 @@
       </div>
       <div id="details"></div>
 
-      <div class="rangedock" id="rangeDock">
-        <div class="rangerow">
-          <button class="step" type="button" data-step="-1" aria-label="One metre less"><i data-icon="minus"></i></button>
-          <button class="rangeval" id="rangeBtn" type="button" aria-label="Type the rangefinder distance"><em id="rangeSrc">Range</em><b id="rangeNum">30</b><span>m</span></button>
-          <button class="step" type="button" data-step="1" aria-label="One metre more"><i data-icon="plus"></i></button>
-          <button class="bysize" id="bySizeBtn" type="button"><i data-icon="ruler"></i>By size</button>
-        </div>
-        <div class="quick" id="quick"></div>
-      </div>
     </section>
 
     <section id="v-chart" class="view" aria-label="Holdover chart">
@@ -265,7 +256,24 @@
       </div>
     </section>
 
-    <section id="v-check" class="view" aria-label="Check on paper">
+    <section id="v-check" class="view" aria-label="Target">
+      <div class="targetbar"><div class="strip" id="faces" role="radiogroup" aria-label="Paper target"></div></div>
+      <div class="segline tmode" role="radiogroup" aria-label="Dial or hold">
+        <button type="button" data-aimmode="dial" role="radio">Dial the turret</button>
+        <button type="button" data-aimmode="hold" role="radio">Hold on the reticle</button>
+      </div>
+      <div id="tAnswer" class="answer" aria-live="polite"></div>
+      <div class="plate" id="tPlate">
+        <div class="reticle" id="tReticleBox"></div>
+        <div class="pl pl-tl" id="tZone"></div>
+        <div class="pl pl-tr" id="tSpread"></div>
+        <div class="pl pl-br" id="tScale"></div>
+        <button class="pl pl-bl zoomfab" id="tZoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"></button>
+      </div>
+      <div class="card stepcard">
+        <h2>Set up the shot</h2>
+        <ol class="shotsteps" id="tSteps"></ol>
+      </div>
       <div class="card">
         <h2>Measure your groups</h2>
         <p class="sub">Print the measuring target, shoot a group at a measured distance, photograph it straight on, then mark the four corner markers and tap each shot. The app straightens the photo, so the sizes come out in real millimetres.</p>
@@ -322,12 +330,23 @@
     </section>
   </main>
 
+  <div class="rangedock" id="rangeDock" hidden>
+        <div class="rangerow">
+          <button class="step" type="button" data-step="-1" aria-label="One metre less"><i data-icon="minus"></i></button>
+          <button class="rangeval" id="rangeBtn" type="button" aria-label="Type the rangefinder distance"><em id="rangeSrc">Range</em><b id="rangeNum">30</b><span>m</span></button>
+          <button class="step" type="button" data-step="1" aria-label="One metre more"><i data-icon="plus"></i></button>
+          <button class="bysize" id="bySizeBtn" type="button"><i data-icon="ruler"></i>By size</button>
+        </div>
+        <div class="quick" id="quick"></div>
+        <div class="adjrow" id="adjRow"></div>
+      </div>
+
   <nav id="tabs" aria-label="Sections">
-    <button data-tab="shoot" class="active" type="button"><i data-icon="crosshair-simple"></i><span>Shoot</span></button>
+    <button data-tab="shoot" class="active" type="button"><i data-icon="crosshair-simple"></i><span>Hunt</span></button>
+    <button data-tab="check" type="button"><i data-icon="target"></i><span>Target</span></button>
     <button data-tab="chart" type="button"><i data-icon="table"></i><span>Chart</span></button>
     <button data-tab="weather" type="button"><i data-icon="wind"></i><span>Weather</span></button>
     <button data-tab="setup" type="button"><i data-icon="sliders-horizontal"></i><span>Setup</span></button>
-    <button data-tab="check" type="button"><i data-icon="seal-check"></i><span>Check</span></button>
   </nav>
 
   <dialog id="sheet" class="sheet"><div class="sheetin"><div class="grab"></div><div id="sheetBody"></div></div></dialog>

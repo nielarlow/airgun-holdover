@@ -91,7 +91,7 @@ button:active, .chip:active, summary:active { transform: scale(0.97); }
 .magval { min-width: 52px; height: 42px; border-radius: 12px; border: 0; background: var(--tint); color: var(--ink); font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
 
 #views { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 14px calc(env(safe-area-inset-bottom) + 84px); }
-body.shoot #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 114px); }
+body.docked #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 126px); }
 .view { display: none; }
 .view.active { display: block; }
 .card { background: var(--raised); border: 1px solid var(--hair); border-radius: var(--r); padding: 16px; margin: 0 0 12px; }
@@ -175,8 +175,8 @@ body.shoot #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 11
 .reticle { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--scope-bg);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
 /* on the Shoot tab the whole scope picture fits between the answer and the range panel */
-body.shoot .reticle { width: min(100%, 360px, max(220px, calc(100vh - 462px))); }
-@supports (height: 100svh) { body.shoot .reticle { width: min(100%, 360px, max(220px, calc(100svh - 462px))); } }
+body.shoot #reticleBox { width: min(100%, 360px, max(220px, calc(100vh - 470px))); }
+@supports (height: 100svh) { body.shoot #reticleBox { width: min(100%, 360px, max(220px, calc(100svh - 470px))); } }
 .reticle-svg { width: 100%; height: 100%; display: block; }
 .ret-bg { fill: var(--scope-bg); }
 .g0 { stop-color: var(--glass-0); } .g1 { stop-color: var(--glass-1); } .g2 { stop-color: var(--glass-2); }
@@ -186,6 +186,14 @@ body.shoot .reticle { width: min(100%, 360px, max(220px, calc(100vh - 462px))); 
 .animal-shape { fill: var(--animal-fill); stroke: var(--animal-line); stroke-width: 1.4px; vector-effect: non-scaling-stroke; }
 .animal-shape * { vector-effect: non-scaling-stroke; }
 .animal-shape .detail { fill: var(--animal-line); stroke: none; }
+/* paper target faces (Target view) */
+.animal-shape .tf-paper { fill: #FBFAF6; stroke: #B3AE9F; stroke-width: 1px; }
+.animal-shape .tf-black { fill: #1D211E; stroke: none; }
+.animal-shape .tf-white { fill: #FBFAF6; stroke: none; }
+.animal-shape .tf-grid line { stroke: #CFCDC4; stroke-width: 0.7px; }
+.animal-shape .tf-hair line { stroke: #4C514C; stroke-width: 0.9px; }
+.animal-shape .tf-ring { fill: none; stroke: #1D211E; stroke-width: 1px; }
+.animal-shape .tf-ring-light { fill: none; stroke: #FBFAF6; stroke-width: 1px; }
 .killzone { fill: var(--kz-fill); stroke: var(--kz-line); stroke-width: 1px; stroke-opacity: .7; }
 .spread { fill: none; stroke: var(--spread); stroke-width: 1.6px; stroke-dasharray: 4 3; }
 .aimring circle { fill: none; stroke: var(--accent); stroke-width: 2.4px; }
@@ -234,6 +242,15 @@ input[type=range] { width: 100%; margin: 8px 0 4px; accent-color: var(--accent);
 .quick button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .bysize { height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--hair); background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 750; }
 .bysize .ic { width: 20px; height: 20px; }
+/* the dock: Hunt shows the quick-adjust tiles, Target the quick distances */
+.rangedock.hunt .quick, .rangedock.target .adjrow, .rangedock.target .bysize { display: none; }
+.rangedock.target .rangerow { grid-template-columns: 48px minmax(0, 1fr) 48px; }
+.adjrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.adj { min-height: 44px; border-radius: 12px; border: 1px solid var(--hair); background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 7px; padding: 4px 8px; text-align: left; }
+.adj > .ic, .adj .windarrow .ic { width: 20px; height: 20px; color: var(--ink-2); flex: none; }
+.adj .windarrow { display: grid; place-items: center; flex: none; transition: transform 250ms var(--ease-in-out); }
+.adj span { display: block; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.15; }
+.adj b { display: block; font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* tabs */
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -283,6 +300,9 @@ details[open] > summary .ic { transform: rotate(180deg); }
 .condstrip b { color: var(--ink); font-weight: 700; }
 .condstrip .warnc { color: var(--pass); font-weight: 700; }
 .clock { position: relative; width: 264px; height: 264px; margin: 8px auto 4px; border-radius: 50%; background: var(--tint); }
+.clock.mini { width: 200px; height: 200px; margin: 6px auto 12px; }
+.clock.mini button { width: 40px; height: 40px; margin: -20px 0 0 -20px; font-size: 15px; }
+.clock button[aria-checked=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .clock button { position: absolute; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1px solid var(--hair); background: var(--raised); font-size: 16px; font-weight: 800; }
 .clock button[aria-checked=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .clock .ctr { position: absolute; top: 80px; left: 80px; right: 80px; bottom: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 13px; color: var(--ink-2); }
@@ -398,3 +418,23 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 
 /* the chart drops its cm column on narrow phones; dial and focus matter more there */
 @media screen and (max-width: 430px) { .c-cm, .c-j { display: none; } #chartTable th, #chartTable td { padding-left: 4px; padding-right: 4px; } #chartTable td.big { font-size: 15px; } #chartTable .pct, #chartTable th .u { display: block; } }
+
+/* Target view */
+.tmode { margin: 0 0 6px !important; }
+.stepcard h2 { margin-bottom: 2px; }
+.shotsteps { list-style: none; counter-reset: st; margin: 6px 0 0; padding: 0; }
+.shotsteps li { counter-increment: st; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); }
+.shotsteps li::before { content: counter(st); grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 50%; background: var(--tint); color: var(--ink); font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+.shotsteps .st-t { grid-column: 2; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.shotsteps .st-v { grid-column: 2; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); line-height: 1.2; }
+.shotsteps .st-v small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; line-height: 1.35; margin-top: 2px; }
+.shotsteps .st-a { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.shotsteps .st-a .btn { min-height: 44px; padding: 6px 14px; font-size: 15px; }
+#tPlate { margin-bottom: 12px; }
+
+/* quick sheets */
+.sfbig { text-align: center; font-size: 44px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); line-height: 1.05; margin: 4px 0 6px; }
+.sfbig small { display: block; font-size: 14px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; margin-top: 4px; }
+.marklist div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--hair); font-size: 16px; }
+.marklist .btn { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+.quick.presets { margin: 10px 0 4px; }
