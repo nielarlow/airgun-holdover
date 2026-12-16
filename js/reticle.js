@@ -129,7 +129,7 @@ export function describeVertical(m) {
   else if (target <= 4) point = `${ordinal(target)} dot up`;
   else if (target === 5) point = below ? 'Lower post top' : 'Upper post base';
   else if (target === 10) point = below ? 'Lower post end' : 'Upper post end';
-  else point = `Post line ${target}`;
+  else point = below ? `Post line ${target}` : `Post line ${target} up`; // the upper post, when the turret is dialled past the hold
   const d = a - target;
   const lower = below ? d > 0 : d < 0;
   // offsets under 0.15 of a mark are smaller than a dot (0.22): name the feature alone

@@ -6,10 +6,11 @@ import { hitProbability, ellipseK, spreadAt, verdict, rangeFromSize } from './sh
 import { pooledSigma } from './groupmath.js';
 import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
-import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret } from './scopeset.js';
+import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret, clicksText, dialAdvice } from './scopeset.js';
+import { BREAK_MS, breakText, SHOULDER, WIND_FEEL, windFeel } from './fieldcheck.js';
 import { FACES, faceGeometry, faceThumb } from './targets.js';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -34,7 +35,8 @@ function defaultState() {
     target: { animalId: 'laughing-dove', zone: 'head', pose: 'side' },
     animalOverrides: {},
     shotCheck: { threshold: 0.8, windSd: 1.0, rangeSd: 0.5, speedSd: 4, sigmaMrad: null, minNoneFtlb: 10 },
-    installDismissed: false
+    installDismissed: false,
+    lastSeen: null, backCheck: null // when the app was last in use; the check card after a break
   };
 }
 function migrate(s) {
@@ -58,7 +60,8 @@ function load() {
 }
 let S = load();
 let saveTimer;
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }, 120); }
+function save() { S.lastSeen = Date.now(); clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 120); }
+function saveNow() { clearTimeout(saveTimer); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
 const P = () => S.profiles.find(p => p.id === S.activeId) || S.profiles[0];
 const allProjectiles = () => [...S.myProjectiles, ...PROJECTILES];
@@ -74,7 +77,9 @@ function mpm(p, mag) { const meas = p.subtension && num(p.subtension[String(mag)
 const turretOf = p => Number.isFinite(p.turret) ? Math.round(p.turret) : 0;
 const turretMrad = p => turretOf(p) * scopeOf(p).clickMrad;
 const heldAfter = (p, row) => holdAfterTurret(row.holdMrad, turretOf(p), scopeOf(p).clickMrad, row.range);
-const clicksFor = (p, row) => dialClicks(row.holdMrad, 0, scopeOf(p).clickMrad).up;
+const adviceFor = (p, row) => dialAdvice(row.holdMrad, turretOf(p), scopeOf(p).clickMrad, mpm(p, p.mag));
+// a hold in words: "dead on", "0.3 over", "1.2 under" (marks)
+const holdWords = mk => Math.abs(mk) < 0.05 ? 'dead on' : `${fx(Math.abs(mk), 1)} ${mk > 0 ? 'over' : 'under'}`;
 const marksWord = x => Math.abs(x) > 0.95 && Math.abs(x) < 1.05 ? 'mark' : 'marks';
 
 // animals with the user's edits applied
@@ -233,7 +238,7 @@ const DIALS = {
   wind: { less: 'Less wind', more: 'More wind', open: 'Wind speed and direction' },
   slope: { less: 'Less slope', more: 'More slope', open: 'Uphill or downhill' }
 };
-const QUICK = [10, 15, 20, 25, 30, 40, 50, 60];
+const QUICK = [10, 15, 20, 25, 30, 40, 50];
 const WIND_UNITS = { ms: { k: 1, step: 0.5, pre: [0, 1, 2, 3, 4, 5, 6, 8], label: 'm/s' }, kmh: { k: 3.6, step: 1, pre: [0, 5, 10, 15, 20, 25, 30], label: 'km/h' }, mph: { k: 2.23694, step: 1, pre: [0, 2, 4, 6, 8, 10, 15], label: 'mph' } };
 function dialHTML(id) {
   const d = DIALS[id];
@@ -326,7 +331,7 @@ function condText() {
   const c = S.cond, a = atmoNow();
   const parts = [`<b>${fx(c.tC, 0)} °C</b>`, `<b>${fx(a.pPa / 100, 0)} hPa</b>`, `${fx(c.rh, 0)} %`];
   const ws = c.windSpeed || 0;
-  parts.push(ws > 0 ? `wind <b>${windDisp(ws)}</b> from ${clockName(c.windClock)}` : 'no wind');
+  parts.push(ws > 0 ? `wind <b>${windDisp(ws)}</b> (${windFeel(ws).name.toLowerCase()}) from ${clockName(c.windClock % 12)}` : 'no wind');
   const ang = c.angleDeg || 0;
   if (Math.abs(ang) >= 0.5) parts.push(`${ang > 0 ? 'uphill' : 'downhill'} <b>${fx(Math.abs(ang), 0)}°</b>`);
   let src = { weather: 'weather', edited: 'edited weather', gps: 'GPS altitude' }[c.source] || 'typed in';
@@ -351,15 +356,12 @@ function niceBar(pxPerCm) {
   return best;
 }
 // The turret line under the hold: what to dial for a centre hold, and a tap to say it is done.
-function turretLine(p, row, dead) {
-  const t = turretOf(p), need = clicksFor(p, row), R = row.range;
-  if (need === t || dead) {
-    return t === 0 ? `<span class="dialtxt">Nothing to dial at ${fx(R, 0)} m</span>`
-      : `<span class="dialtxt">Turret right for ${fx(R, 0)} m</span><button class="btn mini" type="button" data-tset="0">Back to zero</button>`;
-  }
-  const move = turretMove(t, need);
-  const txt = need === 0 ? `Or turn the turret <b>back to zero</b>` : t === 0 ? `Or dial <b>${turretText(need)}</b>` : `Or <b>${move}</b>`;
-  return `<span class="dialtxt">${txt}</span><button class="btn mini" type="button" data-tset="${need}" aria-label="Done: the turret is on ${need === 0 ? 'zero' : turretText(need)}">${icon('check')}${need === 0 ? 'Done' : 'Dialled'}</button>`;
+function turretLine(p, row) {
+  const a = adviceFor(p, row), R = fx(row.range, 0);
+  if (a.state === 'none') return `<span class="dialtxt">Nothing to dial at ${R} m</span>`;
+  if (a.state === 'right') return `<span class="dialtxt">Turret right for ${R} m</span><button class="btn mini" type="button" data-tset="0">Back to zero</button>`;
+  const txt = a.need === 0 ? `Or turn the turret <b>back to zero</b>` : a.turret === 0 ? `Or dial <b>${clicksText(a.need)}</b>` : `Or <b>${a.move}</b>`;
+  return `<span class="dialtxt">${txt}</span><button class="btn mini" type="button" data-tset="${a.need}" aria-label="Done: the turret is on ${a.need === 0 ? 'zero' : clicksText(a.need)}">${icon('check')}${a.need === 0 ? 'Done' : 'Dialled'}</button>`;
 }
 
 function renderShoot() {
@@ -392,8 +394,8 @@ function renderShoot() {
   const why = v.ok || v.reason === 'Kill zone too small for the spread' ? `${pct} % inside`
     : v.reason === 'Too little energy' ? 'too little energy' : 'off the reticle';
   const span = a && !v.ok ? takeItRange(p, a, zone) : null;
-  const fix = !span ? (a && !v.ok && v.reason !== 'Hold is off the reticle' ? 'at no distance' : '')
-    : R > span.last ? `OK to ${span.last} m` : R < span.first ? `OK from ${span.first} m` : '';
+  const fix = !span ? (a && !v.ok && v.reason !== 'Hold is off the reticle' ? 'not at any range' : '')
+    : R > span.last ? `fine within ${span.last} m` : R < span.first ? `fine from ${span.first} m` : '';
   const vp = a ? `<div class="verdict ${v.ok ? 'take' : 'pass'}${animate ? ' verdict-enter' : ''}" role="status">${v.ok ? 'Take it' : 'Pass'}<small>${why}</small>${fix ? `<small>${fix}</small>` : ''}</div>`
     : `<div class="verdict none">No animal<small>aim ring</small></div>`;
   const windy = Math.abs(row.driftCm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
@@ -403,7 +405,7 @@ function renderShoot() {
       `, <b>${fx(Math.abs(hMarks), 1)} ${hMarks > 0 ? 'right' : 'left'}</b> (${fx(Math.abs(row.driftCm), 1)} cm)`;
   ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
     `<div class="holdline">${hl}</div>` +
-    `<div class="dialline">${turretLine(p, row, dead)}</div>`;
+    `<div class="dialline">${turretLine(p, row)}</div>`;
 
   // the plate
   const k = 10 / (R * m); // reticle marks per cm at this range and power
@@ -438,32 +440,39 @@ function renderShoot() {
   $('plScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
   $('plScale').setAttribute('aria-label', `Scale bar: ${L} centimetres at ${fx(R, 0)} m`);
 
-  // details, then what the answer rests on
-  const scope = scopeOf(p), sf = focusOf(p, R), t = turretOf(p);
-  let html = `<dl class="facts">` +
-    `<div><dt>Energy at target</dt><dd>${eStr(row.energyJ)} <small>${eAlt(row.energyJ)}</small></dd></div>` +
-    `<div><dt>Speed at target</dt><dd>${vStr(row.v)} <small>${fx(row.tof * 1000, 0)} ms</small></dd></div>` +
-    `<div><dt>1 m/s wind error moves it</dt><dd>${fx(sc.driftPer1, 1)} <small>cm here</small></dd></div>` +
-    `<div><dt>Hold from the zero</dt><dd>${fx(Math.abs(row.holdMrad), 2)} <small>mrad ${row.holdMrad >= 0 ? 'up' : 'down'}, ${Math.abs(clicksFor(p, row))} clicks</small></dd></div>` +
-    `</dl>` +
-    (sf.calibrated ? '' : `<p class="sub factnote">Side focus ${esc(sf.main)} is the wheel's printed mark. Tap Side focus and save what your wheel reads when the reticle stays put on the target; after two or three distances it is exact.</p>`);
-  if (!scope.ffp && scope.min !== scope.max) {
-    const mags = [...new Set([scope.min, 8, 10, 12, 16, 20, scope.max].filter(x => x >= scope.min && x <= scope.max))].sort((x, y) => x - y);
-    html += `<div class="powers">Hold at other powers${t ? ` (turret ${turretText(t)})` : ''}: ${mags.map(mg => `<span class="${Math.abs(mg - p.mag) < 0.01 ? 'cur' : ''}">${mg}× ${fx(held.mrad / mpm(p, mg), 1).replace('-', '−')}</span>`).join('')}</div>`;
-  }
+  // details, most important first: why it is a pass, then the numbers, then what the answer rests on
+  const scope = scopeOf(p), sf = focusOf(p, R), t = turretOf(p), adv = adviceFor(p, row);
+  const zoneName = z => z === 'heart' ? 'heart-lung' : 'head';
+  let html = '';
   if (a && !v.ok) {
-    const why2 = v.reason === 'Too little energy' ? `only ${eStr(row.energyJ)} here, and a ${esc(a.name.toLowerCase())} needs ${eStr(sc.minJ)}`
-      : v.reason === 'Hold is off the reticle' ? 'the hold is off the reticle; lower the power or dial'
-      : `only ${Math.round(sc.p * 100)} % of shots would land in the ${fx(zone === 'heart' ? a.heart : a.head, 1)} cm ${zone === 'heart' ? 'heart-lung zone' : 'head zone'}; you set ${Math.round(S.shotCheck.threshold * 100)} %`;
-    const lim = takeItLimit(p, a, zone);
-    html += `<div class="banner warn"><b>Pass:</b> ${why2}.${lim ? ` Take it out to ${lim} m with this zone.` : ''}</div>`;
+    const why2 = v.reason === 'Too little energy' ? `only ${eStr(row.energyJ)} is left here, and a ${esc(a.name.toLowerCase())} needs ${eStr(sc.minJ)}`
+      : v.reason === 'Hold is off the reticle' ? 'the hold is off the reticle: lower the power or dial the turret'
+      : `only ${Math.round(sc.p * 100)} % of shots would hit the ${fx(kzCm, 1)} cm ${zoneName(zone)} zone, and you want ${Math.round(S.shotCheck.threshold * 100)} %`;
+    const fixTxt = span ? (R > span.last ? ` Fine within ${span.last} m.` : R < span.first ? ` Fine from ${span.first} m.` : '') : '';
+    let otherTxt = '';
+    if (v.reason !== 'Hold is off the reticle') {
+      const other = zone === 'head' ? 'heart' : 'head';
+      try { const o = shotRows(p, [R], a, other)[0]; if (o && o.reached && o.ok) otherTxt = ` The ${zoneName(other)} zone would be a take here.`; } catch (e) { /* skip the tip */ }
+    }
+    html += `<div class="banner warn"><b>Pass:</b> ${why2}.${fixTxt}${otherTxt}</div>`;
   } else if (!a && !v.ok) {
     html += `<div class="banner warn"><b>Too little energy:</b> ${eStr(row.energyJ)} here; you set ${fx(S.shotCheck.minNoneFtlb, 0)} ft-lb.</div>`;
   }
   if (off) {
     const fit = magList(p).filter(mg => Math.abs(held.mrad / mpm(p, mg)) <= 10);
-    html += `<div class="banner note"><b>Off the reticle at ${fx(p.mag, 0)}×.</b> ${fit.length ? `Turn down to ${fit[fit.length - 1]}× or lower, ` : ''}or ${turretMove(t, clicksFor(p, row))} on the turret.</div>`;
+    html += `<div class="banner note"><b>Off the reticle at ${fx(p.mag, 0)}×.</b> ${fit.length ? `Turn down to ${fit[fit.length - 1]}× or lower, ` : ''}or ${turretMove(t, adv.need)} on the turret.</div>`;
   }
+  html += `<dl class="facts">` +
+    `<div><dt>Energy at target</dt><dd>${eStr(row.energyJ)} <small>${eAlt(row.energyJ)}</small></dd></div>` +
+    `<div><dt>Speed at target</dt><dd>${vStr(row.v)} <small>${fx(row.tof * 1000, 0)} ms</small></dd></div>` +
+    `<div><dt>If the wind is 1 m/s off</dt><dd>${fx(sc.driftPer1, 1)} <small>cm out here</small></dd></div>` +
+    `<div><dt>Dial from the zero</dt><dd>${adv.need === 0 ? 'None' : cap1(clicksText(adv.need))} <small>${fx(Math.abs(row.holdMrad), 2)} mrad</small></dd></div>` +
+    `</dl>`;
+  if (!scope.ffp && scope.min !== scope.max) {
+    const mags = [...new Set([scope.min, 8, 10, 12, 16, 20, scope.max].filter(x => x >= scope.min && x <= scope.max))].sort((x, y) => x - y);
+    html += `<div class="powers">Hold at other powers${t ? ` (turret on ${clicksText(t)})` : ''}: ${mags.map(mg => `<span class="${Math.abs(mg - p.mag) < 0.01 ? 'cur' : ''}">${mg}× ${holdWords(held.mrad / mpm(p, mg))}</span>`).join('')}</div>`;
+  }
+  if (!sf.calibrated) html += `<p class="sub factnote">Side focus ${esc(sf.main)} is the wheel's printed mark. Tap Side focus and save what your wheel reads when the reticle stays put on the target; after two or three distances it is exact.</p>`;
   if (a && a.note) html += `<div class="banner info">${esc(a.note)}</div>`;
   const c0 = S.cond;
   if (c0.source === 'manual' && c0.pMode === 'alt' && !(num(c0.altM) > 0)) {
@@ -480,8 +489,8 @@ function renderShoot() {
 function contextRows(p) {
   const pr = projOf(p);
   return `<div class="ctx">` +
-    `<button type="button" class="ctxrow" data-go="setup"><span><b>${esc(p.name)}</b>${esc(pr.name)}, ${vStr(p.v0)}${p.speedTrued ? '' : ' (estimate)'}, zero ${fx(p.zeroM, 0)} m</span>${icon('caret-right')}</button>` +
-    `<button type="button" class="ctxrow" data-go="weather"><span><b>Air</b>${condText()}</span>${icon('caret-right')}</button></div>`;
+    `<button type="button" class="ctxrow" data-go="setup"><span><span class="ctt">${esc(p.name)}</span>${esc(pr.name)}, ${vStr(p.v0)}${p.speedTrued ? '' : ' (estimate)'}, zero ${fx(p.zeroM, 0)} m</span>${icon('caret-right')}</button>` +
+    `<button type="button" class="ctxrow" data-go="weather"><span><span class="ctt">Air</span>${condText()}</span>${icon('caret-right')}</button></div>`;
 }
 
 // ---------------- sheets (plan 002) ----------------
@@ -563,7 +572,8 @@ function bySizeResult(a) {
 function openBySize() {
   const a = curAnimal();
   if (!a) { openSheet(`<div class="sheethead"><h2>Range by size</h2>${closeBtn()}</div><p class="sub">Pick an animal first, in the strip at the top of the Hunt screen.</p><div class="btnrow"><button class="btn primary" type="button" data-close>OK</button></div>`, 'bysize'); return; }
-  const p = P(), { dims } = bySizeResult(a);
+  const p = P(), { dims } = bySizeResult(a), dim = dims.find(d => d[0] === sizeDim) || dims[0];
+  sizeMarks = Math.max(0.2, Math.min(12, Math.round(10 * dim[2] / (S.range * mpm(p, p.mag)) * 10) / 10));
   openSheet(`<div class="sheethead"><h2>Range by size</h2>${closeBtn()}</div>` +
     `<p class="sub">At ${fx(p.mag, 0)}×, count how many reticle marks the ${esc(a.name.toLowerCase())}'s ${sizeDim} covers in the scope.</p>` +
     `<div class="segline" role="radiogroup" aria-label="Which size">${dims.map(d => `<button type="button" role="radio" data-dim="${d[0]}" aria-checked="${d[0] === sizeDim}">${d[1]} ${fx(d[2], 0)} cm</button>`).join('')}</div>` +
@@ -587,18 +597,18 @@ function refreshBySize() {
 // The turret: set it to what was dialled, from a preset or a click at a time.
 function renderTurretSheet() {
   const p = P(), t = turretOf(p), sc = scopeOf(p), R = S.range;
-  let need = null;
-  try { const r = B.solve(cfgFor(p), [R]).rows[0]; if (r && r.reached) need = clicksFor(p, { ...r, range: R }); } catch (e) { /* shown elsewhere */ }
-  const click = sc.clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA';
-  const pre = [0, 5, 10, 15, 20, 25, 30, 40];
+  let adv = null;
+  try { const r = B.solve(cfgFor(p), [R]).rows[0]; if (r && r.reached) adv = adviceFor(p, { ...r, range: R }); } catch (e) { /* shown elsewhere */ }
+  const mm = sc.clickMrad * R; // one click at R metres, in mm
+  const pre = [0, 5, 10, 15, 20, 30, 40];
   openSheet(`<div class="sheethead"><h2>Turret</h2>${closeBtn()}</div>` +
     `<div class="sizebig"><button class="step" type="button" data-tstep="-1" aria-label="One click down">${icon('minus')}</button>` +
     `<output>${t === 0 ? 'Zero' : cap1(turretText(t))}<small>clicks from your ${fx(p.zeroM, 0)} m zero</small></output>` +
     `<button class="step" type="button" data-tstep="1" aria-label="One click up">${icon('plus')}</button></div>` +
-    `<div class="quick presets" role="group" aria-label="Clicks up">${pre.map(v => `<button type="button" data-tpre="${v}" class="${t === v ? 'on' : ''}" aria-label="${v === 0 ? 'Zero' : `${v} up`}">${v}</button>`).join('')}</div>` +
-    (need != null && need !== t ? `<button class="btn primary" type="button" data-tpre="${need}" data-tclose style="width:100%;margin-top:6px">${icon('check')}Dialled for ${fx(R, 0)} m: ${need === 0 ? 'zero' : turretText(need)}</button>` : '') +
+    `<div class="quick presets" role="group" aria-label="Clicks up">${pre.map(v => `<button type="button" data-tpre="${v}" class="${t === v ? 'on' : ''}" aria-label="${v === 0 ? 'Zero' : `${v} clicks up`}">${v}</button>`).join('')}</div>` +
+    (adv && adv.state === 'dial' && adv.need !== 0 ? `<button class="btn primary" type="button" data-tpre="${adv.need}" data-tclose style="width:100%;margin-top:6px">${icon('check')}Dialled for ${fx(R, 0)} m: ${clicksText(adv.need)}</button>` : '') +
     (t !== 0 ? `<button class="btn" type="button" data-tpre="0" data-tclose style="width:100%;margin-top:8px">Back to zero</button>` : '') +
-    `<p class="sub">One click is ${click}. Set this to where the turret really is: every hold then counts from there, and the chart and paper tools use it too. Wind stays a hold.</p>` +
+    `<p class="sub">One click moves the shot ${fx(mm, mm < 10 ? 1 : 0)} mm at ${fx(R, 0)} m. Set this to where the turret really is: every hold then counts from there. Wind stays a hold.</p>` +
     `<button class="btn" type="button" data-close style="width:100%;margin-top:4px">Done</button>`, 'turret');
 }
 
@@ -676,12 +686,13 @@ function renderWeatherLight() {
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function renderWxWind() {
   const wx = S.cond.wx, el = $('wxWind'), ws = S.cond.windSpeed || 0;
-  const now = `Set for the shot: <b>${ws > 0 ? `${windDisp(ws)} from ${clockName(S.cond.windClock % 12)}` : 'no wind'}</b>. Change it with Wind on Hunt or Target.`;
+  const now = `Set for the shot: <b>${ws > 0 ? `${windDisp(ws)} (${windFeel(ws).name.toLowerCase()}) from ${clockName(S.cond.windClock % 12)}` : 'no wind'}</b>. Change it with Wind on Hunt or Target.`;
   if (!wx || !Number.isFinite(wx.windSpeed)) { el.innerHTML = `${now}<br>Get the weather to see the forecast wind. Wind at shoulder height is usually lower than the 10 m figure.`; return; }
   const from = wx.windFromDeg, dirName = DIRS[Math.round(from / 45) % 8];
-  el.innerHTML = `Forecast: <b>${windDisp(wx.windSpeed)}</b> from <b>${dirName}</b> (${fx(from, 0)}°), gusts ${windDisp(wx.gust || 0)}, measured 10 m up.<br>${now}` +
+  const low = Math.round(wx.windSpeed * SHOULDER * 10) / 10;
+  el.innerHTML = `Forecast: <b>${windDisp(wx.windSpeed)}</b> from <b>${dirName}</b> (${fx(from, 0)}°), gusts ${windDisp(wx.gust || 0)}, measured 10 m up. At shoulder height that is about <b>${windDisp(low)}</b> (${windFeel(low).name.toLowerCase()}).<br>${now}` +
     `<label>I'm shooting towards<select id="shootDir"><option value="">choose</option>${DIRS.map((d, i) => `<option value="${i * 45}" ${S.cond.shootDir === i * 45 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>` +
-    `<div class="btnrow"><button class="btn" type="button" id="useWxWind">Use ${windDisp(wx.windSpeed)}</button></div>`;
+    `<div class="btnrow"><button class="btn" type="button" id="useWxWind">Use ${windDisp(low)} for the shot</button></div>`;
 }
 async function getPosition(opts) {
   return new Promise((res, rej) => {
@@ -965,12 +976,16 @@ function clockHTML(cur, attr, size = 200, rad = 78) {
   return h;
 }
 function renderWindSheet() {
-  const c = S.cond, u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms, ws = c.windSpeed || 0, shown = ws * u.k, cl = c.windClock % 12;
+  const c = S.cond, u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms, ws = c.windSpeed || 0, shown = ws * u.k, cl = c.windClock % 12, cur = windFeel(ws);
+  const sp = v => `${fx(v * u.k, u.step < 1 ? 1 : 0)} ${u.label}`;
   openSheet(`<div class="sheethead"><h2>Wind</h2>${closeBtn()}</div>` +
-    `<div class="sizebig"><button class="step" type="button" data-wstep="-1" aria-label="Less wind">${icon('minus')}</button><output>${fx(shown, u.step < 1 ? 1 : 0)}<small>${u.label}</small></output><button class="step" type="button" data-wstep="1" aria-label="More wind">${icon('plus')}</button></div>` +
-    `<div class="quick presets">${u.pre.map(v => `<button type="button" data-wpre="${v / u.k}" class="${Math.abs(shown - v) < 0.01 ? 'on' : ''}">${v}</button>`).join('')}</div>` +
+    `<h3 class="sheeth">How strong is it?</h3>` +
+    `<div class="feelgrid" role="radiogroup" aria-label="Wind by feel">${WIND_FEEL.map(f => `<button type="button" role="radio" data-wpre="${f.ms}" aria-checked="${cur.id === f.id}" aria-label="${f.name}: ${f.cue}, about ${sp(f.ms)}"><b>${f.name}</b><span>${f.cue}</span></button>`).join('')}</div>` +
+    `<div class="sizebig"><button class="step" type="button" data-wstep="-1" aria-label="Less wind">${icon('minus')}</button><output>${fx(shown, u.step < 1 ? 1 : 0)}<small>${u.label}${cur.id === 'gale' ? ': too windy for an air rifle' : ''}</small></output><button class="step" type="button" data-wstep="1" aria-label="More wind">${icon('plus')}</button></div>` +
     `<div class="segline" role="radiogroup" aria-label="Wind unit">${Object.entries(WIND_UNITS).map(([k, x]) => `<button type="button" role="radio" data-wunit="${k}" aria-checked="${S.units.wind === k}">${x.label}</button>`).join('')}</div>` +
-    `<p class="sub">It comes from: 12 is from the target, 3 from your right.</p>` +
+    `<p class="sub">The speeds are at shoulder height, where the pellet flies: about two-thirds of a forecast's 10 m wind.</p>` +
+    `<h3 class="sheeth">Where does it come from?</h3>` +
+    `<p class="sub">12 is from the target, 3 from your right.</p>` +
     `<div class="clock mini" role="radiogroup" aria-label="Wind direction">${clockHTML(cl, 'data-wclock')}<div class="ctr"><span>from</span><b>${clockName(cl)}</b><span>${crossFraction(cl)}</span></div></div>` +
     `<button class="btn primary" type="button" data-close style="width:100%">Done</button>`, 'wind');
 }
@@ -1008,7 +1023,7 @@ function renderTarget() {
   let sc;
   try { sc = shotRows(p, [R], { head: face.bullCm, heart: face.bullCm, ftlb: 0 }, 'head')[0]; } catch (e) { fail(e.message); return; }
   if (!sc || !sc.reached) { fail(`The pellet does not reach ${fx(R, 0)} m.`); return; }
-  const row = sc.row, m = mpm(p, p.mag), t = turretOf(p), need = clicksFor(p, row);
+  const row = sc.row, m = mpm(p, p.mag), t = turretOf(p), adv = adviceFor(p, row);
   const held = heldAfter(p, row);
   const vMarks = held.mrad / m, hMarks = row.windMrad / m, dv = describeVertical(vMarks);
   const windy = Math.abs(row.driftCm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
@@ -1017,13 +1032,11 @@ function renderTarget() {
   const thr = Math.round(S.shotCheck.threshold * 100);
 
   // the shot, set up in the order it is done: the turret, the aim, the wind, what to expect
-  const move = turretMove(t, need);
-  const tsub = need === t ? (t === 0 ? `nothing to dial at ${fx(R, 0)} m` : `right for ${fx(R, 0)} m`)
-    : `${cap1(move)} for a centre hold`;
-  const tact = need === t ? (t === 0 ? '' : `<button class="btn mini" type="button" data-tset="0">Back to zero</button>`)
-    : `<button class="btn mini" type="button" data-tset="${need}" aria-label="Done: the turret is on ${need === 0 ? 'zero' : turretText(need)}">${icon('check')}${need === 0 ? 'Done' : 'Dialled'}</button>`;
+  const tsub = adv.state === 'none' ? `nothing to dial at ${fx(R, 0)} m` : adv.state === 'right' ? `right for ${fx(R, 0)} m` : `${cap1(adv.move)} for a centre hold`;
+  const tact = adv.state === 'none' ? '' : adv.state === 'right' ? `<button class="btn mini" type="button" data-tset="0">Back to zero</button>`
+    : `<button class="btn mini" type="button" data-tset="${adv.need}" aria-label="Done: the turret is on ${adv.need === 0 ? 'zero' : clicksText(adv.need)}">${icon('check')}${adv.need === 0 ? 'Done' : 'Dialled'}</button>`;
   const rows = [
-    { t: 'Turret', v: t === 0 ? 'On zero' : `On ${turretText(t)}`, s: tsub, a: tact },
+    { t: 'Turret', v: t === 0 ? 'On zero' : `On ${clicksText(t)}`, s: tsub, a: tact },
     { t: 'Aim', v: dead ? 'Centre on the bull' : `${dv.point}${dv.fine ? `, ${dv.fine}` : ''}`,
       s: dead ? (t ? `the turret takes the whole hold` : `the zero takes care of it`) : `on the bull: ${fx(Math.abs(vMarks), 1)} ${marksWord(vMarks)} ${vMarks > 0 ? 'over' : 'under'}, ${fx(Math.abs(held.cm), 1)} cm ${held.cm > 0 ? 'high' : 'low'}` },
     { t: 'Wind', v: windy ? `${fx(Math.abs(hMarks), 1)} ${marksWord(hMarks)} ${hMarks > 0 ? 'right' : 'left'}` : 'None set',
@@ -1053,9 +1066,49 @@ function renderTarget() {
   $('tScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
 }
 
+// ---------------- back after a break ----------------
+// Opened again after a break (8 hours or more): clear last time's wind and slope, which belong to that
+// day, and ask for a quick check of what the app cannot see: the turret and the zoom ring.
+function noteBreak(now = Date.now()) {
+  const last = S.lastSeen;
+  if (Number.isFinite(last) && now - last >= BREAK_MS) {
+    const c = S.cond, was = { windSpeed: c.windSpeed || 0, windClock: c.windClock, angleDeg: c.angleDeg || 0 };
+    const had = was.windSpeed > 0 || Math.abs(was.angleDeg) >= 0.5;
+    S.backCheck = { gapMs: now - last, was: had ? was : (S.backCheck && S.backCheck.was) || null };
+    c.windSpeed = 0; c.angleDeg = 0;
+  }
+  S.lastSeen = now;
+}
+function renderBackCard() {
+  const bc = S.backCheck, boxes = document.querySelectorAll('.backcard');
+  if (!bc) { boxes.forEach(el => { el.hidden = true; el.innerHTML = ''; }); return; }
+  const p = P(), t = turretOf(p), mg = fx(p.mag, p.mag % 1 ? 1 : 0);
+  const rows = [
+    { t: 'Turret', v: t === 0 ? 'On zero' : cap1(clicksText(t)), s: t === 0 ? 'Check it reads zero.' : 'Still dialled? If you turned it back, tap On zero.',
+      a: t === 0 ? '' : `<button class="btn mini" type="button" data-tset="0">On zero</button>` },
+    { t: 'Power', v: `${mg}×`, s: 'Set the zoom ring to this, or change it to what your scope is on.',
+      a: `<button class="btn mini" type="button" data-dopen="mag">Change</button>` }
+  ];
+  if (bc.was) {
+    const w = bc.was, parts = [];
+    if (w.windSpeed > 0) parts.push(`${windDisp(w.windSpeed)} wind from ${clockName(w.windClock % 12)}`);
+    if (Math.abs(w.angleDeg) >= 0.5) parts.push(`${fx(Math.abs(w.angleDeg), 0)}° ${w.angleDeg > 0 ? 'uphill' : 'downhill'}`);
+    rows.push({ t: 'Last time', v: 'Cleared', s: `It was ${parts.join(' and ')}. Set today's below.` });
+  }
+  const html = `<h2>Before you shoot</h2><p class="sub">Back after ${breakText(bc.gapMs)}. Check the rifle matches the app.</p>` +
+    `<dl class="setlist">${rows.map(r => `<div><dt>${r.t}</dt><dd>${esc(r.v)}<small>${esc(r.s)}</small></dd>${r.a ? `<span class="act">${r.a}</span>` : ''}</div>`).join('')}</dl>` +
+    `<div class="btnrow"><button class="btn primary" type="button" data-ready>${icon('check')}Ready</button><button class="btn" type="button" data-howto>How to use it</button></div>`;
+  boxes.forEach(el => { if (el.innerHTML !== html) el.innerHTML = html; el.hidden = false; });
+}
+function showHowTo() {
+  const go = () => { const d = $('howto'); d.open = true; d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  if (tab !== 'shoot') { showTab('shoot'); requestAnimationFrame(go); } else go();
+}
+
 // ---------------- render dispatch ----------------
 function render() {
   document.body.classList.toggle('shoot', tab === 'shoot');
+  renderBackCard();
   updateInputs();
   renderInstallBar();
   if (tab === 'shoot') renderShoot();
@@ -1085,6 +1138,8 @@ function bind() {
     if (b.dataset.r && b.closest('.inputs')) { setRange(num(b.dataset.r), 'rf'); return; }
     if (b.dataset.act === 'focus') { openFocusSheet(); return; }
     if (b.dataset.tset !== undefined) { setTurret(num(b.dataset.tset)); return; }
+    if ('ready' in b.dataset) { S.backCheck = null; save(); render(); return; }
+    if ('howto' in b.dataset) { showHowTo(); return; }
     if (b.dataset.go) { showTab(b.dataset.go); }
   });
   const sheet = $('sheet');
@@ -1158,7 +1213,7 @@ function bind() {
     if (c.pMode === 'station') c.pPa = a.pPa;
     save(); renderWeather();
   }));
-  $('wxWind').addEventListener('click', e => { if (e.target.id === 'useWxWind' && S.cond.wx) { S.cond.windSpeed = S.cond.wx.windSpeed; save(); render(); } });
+  $('wxWind').addEventListener('click', e => { if (e.target.id === 'useWxWind' && S.cond.wx) { S.cond.windSpeed = Math.round(S.cond.wx.windSpeed * SHOULDER * 10) / 10; save(); render(); } });
   $('wxWind').addEventListener('change', e => {
     if (e.target.id === 'shootDir' && S.cond.wx) {
       const d = num(e.target.value); if (!Number.isFinite(d)) return;
@@ -1294,6 +1349,13 @@ function bind() {
 }
 
 // ---------------- start ----------------
+noteBreak(); saveNow();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { S.lastSeen = Date.now(); saveNow(); return; }
+  const had = S.backCheck;
+  noteBreak(); saveNow();
+  if (S.backCheck !== had) render();
+});
 applyTheme();
 hydrateIcons();
 buildInputs();

@@ -1,5 +1,5 @@
 // Turret clicks and the side-focus (parallax) setting for a distance.
-import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret } from '../js/scopeset.js';
+import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret, clicksText, dialAdvice } from '../js/scopeset.js';
 import * as B from '../js/ballistics.js';
 import { check, near, summary } from './harness.mjs';
 
@@ -27,16 +27,34 @@ check('duplicate distances keep one', parseFocusMarks('30 = 33\n30 = 34\n50 = 55
 
 // The turret: once it is off zero, every hold counts from where it is set.
 check('turret text: zero, up and down', turretText(0) === 'zero' && turretText(10) === '10 up' && turretText(-3) === '3 down');
-check('from zero: dial what is needed', turretMove(0, 22) === 'dial 22 up' && turretMove(0, -2) === 'dial 2 down');
+check('clicks in a sentence: zero, one click, clicks', clicksText(0) === 'zero' && clicksText(1) === '1 click up' && clicksText(31) === '31 clicks up' && clicksText(-2) === '2 clicks down' && clicksText(-1) === '1 click down');
+check('from zero: dial what is needed', turretMove(0, 22) === 'dial 22 clicks up' && turretMove(0, -2) === 'dial 2 clicks down' && turretMove(0, 1) === 'dial 1 click up');
 check('already right: nothing to do', turretMove(12, 12) === '');
-check('further the same way says "more"', turretMove(10, 22) === 'dial 12 more up' && turretMove(-2, -5) === 'dial 3 more down');
-check('back the other way has no "more"', turretMove(10, 7) === 'dial 3 down' && turretMove(6, -1) === 'dial 7 down');
+check('further the same way says "more"', turretMove(10, 22) === 'dial 12 more clicks up' && turretMove(-2, -5) === 'dial 3 more clicks down' && turretMove(10, 11) === 'dial 1 more click up');
+check('back the other way has no "more"', turretMove(10, 7) === 'dial 3 clicks down' && turretMove(6, -1) === 'dial 7 clicks down');
 check('to the zero: back to zero', turretMove(10, 0) === 'back to zero' && turretMove(-4, 0) === 'back to zero');
 const h = holdAfterTurret(2.0, 10, 0.1, 50);
 near('2.0 mrad hold with 10 clicks up dialled leaves 1.0 mrad', h.mrad, 1.0, 1e-9, ' mrad');
 near('...which is 5.0 cm at 50 m', h.cm, 5.0, 0.001, ' cm');
 check('dialling past the hold turns it into a hold under', holdAfterTurret(0.5, 10, 0.1, 30).mrad < 0);
 check('no clicks: the hold is untouched', holdAfterTurret(1.234, 0, 0.1, 40).mrad === 1.234);
+// One answer for the turret on every screen (Hunt, Target and the turret sheet).
+// 10x: one mark is 1 mrad; 24x: 0.417 mrad.
+let ad = dialAdvice(0.07, 0, 0.1, 1);
+check('a 0.07 mrad hold at 10x is dead on: nothing to dial, even though it rounds to 1 click', ad.state === 'none' && ad.dead && ad.need === 1);
+ad = dialAdvice(0.07, 0, 0.1, 10 / 24);
+check('the same hold at 24x is 0.17 of a mark: dial 1 click', ad.state === 'dial' && ad.need === 1 && ad.move === 'dial 1 click up');
+ad = dialAdvice(3.06, 31, 0.1, 10 / 24);
+check('dialled 31 up for a 3.06 mrad hold: right', ad.state === 'right' && !ad.move);
+ad = dialAdvice(1.2, 31, 0.1, 1);
+check('still on 31 up for a 1.2 mrad hold: dial 19 clicks down', ad.state === 'dial' && ad.need === 12 && ad.move === 'dial 19 clicks down');
+ad = dialAdvice(0.02, 10, 0.1, 1);
+check('turret on 10 up and nothing to hold: back to zero', ad.state === 'dial' && ad.need === 0 && ad.move === 'back to zero');
+ad = dialAdvice(0.6, 6, 0.1, 1);
+check('turret on 6 up, 0.6 mrad hold: right', ad.state === 'right');
+ad = dialAdvice(-0.3, 0, 0.1, 1);
+check('a hold under: dial 3 clicks down', ad.state === 'dial' && ad.need === -3 && ad.move === 'dial 3 clicks down');
+
 // end to end with the solver: dial the suggested clicks and the group lands on the bull
 const cfg = { v0: 275, bc: 0.030, model: 'GA', weightGr: 15.89, sightHeight: 0.05, zeroRange: 20, atmo: { tC: 20, pPa: 101325, rh: 40 } };
 for (const R of [10, 30, 45, 60]) {

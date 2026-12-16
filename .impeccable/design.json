@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T04:12:32+00:00",
+  "generatedAt": "2026-12-16T05:32:42+00:00",
   "title": "Design System: Holdover",
   "extensions": {
     "colorMeta": {
@@ -487,6 +487,22 @@
       "css": ".ds-set-list { margin: 0; max-width: 360px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-set-list > div { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 2px; } .ds-set-list > div + div { border-top: 1px solid #DAD5C6; } .ds-set-list dt { font-size: 14px; font-weight: 700; color: #4E654C; align-self: start; padding-top: 3px; } .ds-set-list dd { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: #2C3D31; line-height: 1.2; } .ds-set-list dd small { display: block; font-size: 14px; font-weight: 500; color: #4E654C; letter-spacing: 0; line-height: 1.35; margin-top: 2px; } .ds-set-list button { min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; color: #2C3D31; font: 700 15px 'Libre Franklin', system-ui, sans-serif; }"
     },
     {
+      "name": "Before-You-Shoot Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "After a break: the turret, the power and last time's cleared wind, then Ready.",
+      "html": "<div class=\"ds-back\"><h2>Before you shoot</h2><p>Back after 6 weeks. Check the rifle matches the app.</p><dl><div><dt>Turret</dt><dd>10 clicks up<small>Still dialled? If you turned it back, tap On zero.</small></dd><button>On zero</button></div><div><dt>Power</dt><dd>10×<small>Set the zoom ring to this.</small></dd><button>Change</button></div></dl><button class=\"ds-ready\">Ready</button></div>",
+      "css": ".ds-back { max-width: 340px; background: #ECE5D4; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 0 1px #87927B; font-family: 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-back h2 { margin: 0 0 2px; font-size: 20px; font-weight: 750; } .ds-back p { margin: 0; font-size: 15px; color: #4E654C; } .ds-back dl { margin: 6px 0 0; } .ds-back dl > div { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center; padding: 9px 0; } .ds-back dl > div + div { border-top: 1px solid #DAD5C6; } .ds-back dt { font-size: 14px; font-weight: 700; color: #4E654C; } .ds-back dd { margin: 0; font-size: 19px; font-weight: 800; } .ds-back dd small { display: block; font-size: 14px; font-weight: 500; color: #4E654C; } .ds-back dl button { min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; font: 700 15px 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-ready { width: 100%; margin-top: 8px; min-height: 48px; border: 0; border-radius: 12px; background: #34483A; color: #F5F3EB; font: 700 16px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; }"
+    },
+    {
+      "name": "Wind By Feel",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Six tiles from Calm to Strong; the chosen one is forest.",
+      "html": "<div class=\"ds-feel\"><button aria-checked=\"false\"><b>Light breeze</b><span>felt on your face, leaves rustle</span></button><button aria-checked=\"true\"><b>Breeze</b><span>leaves and twigs keep moving</span></button></div>",
+      "css": ".ds-feel { display: grid; grid-template-columns: repeat(2, 150px); gap: 6px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-feel button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 58px; padding: 7px 10px; text-align: left; border-radius: 12px; border: 1px solid #DAD5C6; background: #F5F3EB; color: #2C3D31; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-feel b { font-size: 16px; font-weight: 800; } .ds-feel span { font-size: 13px; color: #4E654C; } .ds-feel button[aria-checked=true] { background: #34483A; border-color: #34483A; color: #F5F3EB; } .ds-feel button[aria-checked=true] span { color: #F5F3EB; }"
+    },
+    {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input",
@@ -513,7 +529,7 @@
   ],
   "narrative": {
     "northStar": "The Field-Guide Plate",
-    "overview": "Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.\n\nIt is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for a turret that is dialled, brick only for Pass.\n\nThe world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.",
+    "overview": "Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.\n\nIt is a working instrument used one-handed in bright sun and at dusk, by someone who shoots now and then, so density stays moderate, type stays large and the words stay plain. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. After a break the first thing on the screen is a short check of what the app cannot see. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for what needs a look (a dialled turret, an old forecast), brick only for Pass.\n\nThe world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.",
     "keyCharacteristics": [
       "Ivory plate paper under forest ink; sand as the mount and the selection.",
       "True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals.",
@@ -525,8 +541,13 @@
     "rules": [
       {
         "name": "The Red Means Pass Rule",
-        "body": "Brick red (pass-brick) is spent only on the Pass verdict and the banner that explains it. Setup notices, estimates and warnings about missing data use the sand-and-ink note style. If red appears anywhere else, the hunter learns to ignore it.",
+        "body": "Brick red (pass-brick) is spent only on the Pass verdict and the banner that explains it. Setup notices, estimates, an old forecast and warnings about missing data use sand and ink. If red appears anywhere else, the hunter learns to ignore it.",
         "section": "colors"
+      },
+      {
+        "name": "The Plain Words Rule",
+        "body": "Write for someone who shoots every few weeks: clicks in clicks and millimetres at this distance (\"One click moves the shot 4.5 mm at 45 m\"), wind by what it moves, a verdict with its fix (\"fine within 12 m\"). mrad stays as the small print, never the headline.",
+        "section": "typography"
       },
       {
         "name": "The Glass Belongs To The Scope Rule",
@@ -554,6 +575,8 @@
       "Do keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill straight under the inputs, above the plate.",
       "Do size the plate to the viewport height so the whole circle shows above the tab bar on a 360 x 720 phone, and keep the answer row at a fixed minimum height so the plate never jumps.",
       "Do count every hold, the chart and truing from where the turret is, show a turret off zero in sand, and offer the one-tap Dialled and Back to zero.",
+      "Do give one turret answer on every screen: a hold left over under 0.15 of a mark is dead on, so Hunt, Target and the turret sheet all say there is nothing to dial.",
+      "Do clear the wind and slope after a break of 8 hours or more and ask about the turret and the zoom ring at the top of Hunt and Target; never reset the turret silently, the rifle may still be dialled.",
       "Do label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).",
       "Do give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.",
       "Do keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).",
@@ -561,6 +584,7 @@
     ],
     "donts": [
       "Don't scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.",
+      "Don't make the hunter turn what he sees into numbers first: wind starts from its feel (calm to strong), the exact speed comes second.",
       "Don't use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.",
       "Don't use red for anything but Pass, and don't fill warnings with the Pass wash.",
       "Don't use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.",

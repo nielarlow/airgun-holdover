@@ -241,9 +241,11 @@ input[type=range] { width: 100%; margin: 8px 0 4px; accent-color: var(--accent);
 .ctx { margin: 16px 0 0; border-top: 1px solid var(--hair); }
 .ctxrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hair); padding: 10px 2px; min-height: 52px; font-size: 14px; color: var(--ink-2); line-height: 1.35; }
 .ctxrow span { flex: 1; }
-.ctxrow b { display: block; font-size: 15px; color: var(--ink); font-weight: 750; }
+.ctxrow .ctt { display: block; font-size: 15px; color: var(--ink); font-weight: 750; }
+.ctxrow b { color: var(--ink); font-weight: 700; }
 .ctxrow .ic { width: 18px; height: 18px; color: var(--ink-2); }
-.ctxrow .warnc { color: var(--pass); font-weight: 700; }
+/* an old forecast: marked in sand (attention), never in the Pass red */
+.ctxrow .warnc, .condstrip .warnc { color: var(--ink); background: var(--sel); border-radius: 3px; padding: 0 4px; font-weight: 700; }
 
 /* tabs */
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -262,6 +264,8 @@ textarea { font-size: 14px; }
 input::placeholder, textarea::placeholder { color: var(--ink-2); opacity: .75; }
 .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; align-items: end; }
 .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; align-items: end; }
+.row2.tw { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.pm input { padding-left: 10px; padding-right: 8px; }
 .pm, .unitin { display: flex; gap: 6px; align-items: stretch; }
 .pm input, .unitin input { flex: 1; }
 .unitin select { width: 80px; flex: none; }
@@ -291,7 +295,6 @@ details[open] > summary .ic { transform: rotate(180deg); }
 .condstrip { width: 100%; text-align: left; display: block; background: none; border: 0;
   border-bottom: 1px solid var(--hair); padding: 2px 2px 10px; margin: 0 0 12px; font-size: 14px; color: var(--ink-2); min-height: 40px; }
 .condstrip b { color: var(--ink); font-weight: 700; }
-.condstrip .warnc { color: var(--pass); font-weight: 700; }
 .clock { position: relative; width: 264px; height: 264px; margin: 8px auto 4px; border-radius: 50%; background: var(--tint); }
 .clock.mini { width: 200px; height: 200px; margin: 6px auto 12px; }
 .clock.mini button { width: 40px; height: 40px; margin: -20px 0 0 -20px; font-size: 15px; }
@@ -394,7 +397,7 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color !important; }
   button:active, .chip:active, summary:active, .rangeval:active { transform: none; }
-  .banner, .verdict-enter, #measure { animation-name: fade; animation-duration: 160ms; }
+  .banner, .verdict-enter, #measure, .backcard { animation-name: fade; animation-duration: 160ms; }
   dialog.sheet, dialog.sheet[data-open] { transform: none; opacity: 0; transition: opacity 160ms var(--ease-out) !important; }
   dialog.sheet[data-open] { opacity: 1; }
 }
@@ -427,3 +430,28 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 .marklist div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--hair); font-size: 16px; }
 .marklist .btn { min-height: 40px; padding: 4px 12px; font-size: 14px; }
 .quick.presets { margin: 10px 0 4px; }
+
+/* back after a break: the check card at the top of Hunt and Target */
+.backcard { background: var(--tint); border-radius: var(--r); padding: 14px 14px 12px; margin: 0 0 12px; box-shadow: inset 0 0 0 1px var(--rule); animation: rise 200ms var(--ease-out); }
+.backcard h2 { margin: 0 0 2px; }
+.backcard .sub { margin: 0; }
+.backcard .setlist { margin: 6px 0 0; }
+.backcard .setlist > div { padding: 9px 0; }
+.backcard .btnrow { margin-top: 8px; }
+.backcard .btnrow .btn.primary { flex: 1 1 auto; }
+
+/* how to use it, at the foot of Hunt */
+.howto details { margin: 0; border: 0; padding: 0; }
+.howto .steps { margin-top: 8px; }
+.howto .steps li { font-size: 16px; line-height: 1.45; }
+
+/* wind by feel */
+.sheeth { font-size: 15px; font-weight: 800; color: var(--ink); margin: 14px 0 6px; }
+.feelgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.feelgrid button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 58px; padding: 7px 10px;
+  text-align: left; border-radius: var(--r-s); border: 1px solid var(--hair); background: var(--bg); color: var(--ink); }
+.feelgrid b { font-size: 16px; font-weight: 800; }
+.feelgrid span { font-size: 13px; color: var(--ink-2); line-height: 1.25; }
+.feelgrid button[aria-checked=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.feelgrid button[aria-checked=true] span { color: var(--on-accent); }
+#chartTable th small { font-size: 12px; }

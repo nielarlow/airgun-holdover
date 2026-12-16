@@ -18,15 +18,28 @@ export function dialClicks(holdMrad, windMrad, clickMrad) {
 // The elevation turret, counted in clicks up from the zero (negative = down). Once it is off zero,
 // every hold on the reticle counts from where it is set, not from the zero.
 export function turretText(t) { return t === 0 ? 'zero' : `${Math.abs(t)} ${t > 0 ? 'up' : 'down'}`; }
+// The same in a sentence, with the unit: "zero", "1 click up", "31 clicks up".
+const clickWord = n => (Math.abs(n) === 1 ? 'click' : 'clicks');
+export function clicksText(t) { return t === 0 ? 'zero' : `${Math.abs(t)} ${clickWord(t)} ${t > 0 ? 'up' : 'down'}`; }
 
 // What to do with the turret, now on t clicks, to hold the crosshair centre (need clicks from the zero).
 export function turretMove(t, need) {
   const d = need - t;
   if (d === 0) return '';
-  if (t === 0) return `dial ${turretText(need)}`;
+  if (t === 0) return `dial ${clicksText(need)}`;
   if (need === 0) return 'back to zero';
   const more = Math.sign(d) === Math.sign(t) ? 'more ' : '';
-  return `dial ${Math.abs(d)} ${more}${d > 0 ? 'up' : 'down'}`;
+  return `dial ${Math.abs(d)} ${more}${clickWord(d)} ${d > 0 ? 'up' : 'down'}`;
+}
+
+// One answer for the turret on every screen. A hold left over that is under 0.15 of a mark (smaller
+// than a dot) counts as dead on, so there is nothing to dial. state: 'none' (on zero, nothing to do),
+// 'right' (dialled and right), 'dial' (move it: see move).
+export function dialAdvice(holdMrad, turret, clickMrad, mradPerMark) {
+  const need = dialClicks(holdMrad, 0, clickMrad).up;
+  const dead = Math.abs((holdMrad - turret * clickMrad) / mradPerMark) < 0.15;
+  const state = dead || need === turret ? (turret === 0 ? 'none' : 'right') : 'dial';
+  return { need, turret, dead, state, move: state === 'dial' ? turretMove(turret, need) : '' };
 }
 
 // The hold left after the turret: in mrad, and in cm at R metres (positive = aim higher).

@@ -200,7 +200,7 @@ components:
 
 Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.
 
-It is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for a turret that is dialled, brick only for Pass.
+It is a working instrument used one-handed in bright sun and at dusk, by someone who shoots now and then, so density stays moderate, type stays large and the words stay plain. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. After a break the first thing on the screen is a short check of what the app cannot see. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for what needs a look (a dialled turret, an old forecast), brick only for Pass.
 
 The world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.
 
@@ -238,7 +238,7 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 - **Pass Brick** with **On Pass** text (7.0:1), and **Pass Wash** for the Pass reason banner; **Forest Night Pass** in the dark theme.
 
 ### Named Rules
-**The Red Means Pass Rule.** Brick red (pass-brick) is spent only on the Pass verdict and the banner that explains it. Setup notices, estimates and warnings about missing data use the sand-and-ink note style. If red appears anywhere else, the hunter learns to ignore it.
+**The Red Means Pass Rule.** Brick red (pass-brick) is spent only on the Pass verdict and the banner that explains it. Setup notices, estimates, an old forecast and warnings about missing data use sand and ink. If red appears anywhere else, the hunter learns to ignore it.
 
 **The Glass Belongs To The Scope Rule.** Inside the reticle circle, colours are the scope's, not the brand's: reticle ink for the posts, illuminated-centre red for the fine lines and dots, a pale glass field. Brand colours enter the glass only as the animal, its kill zone and the sage shot-spread ring.
 
@@ -264,6 +264,8 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 - **Micro** (600 to 700, 12px): pill sub-lines and tab labels. Nothing is smaller than 12px.
 
 ### Named Rules
+**The Plain Words Rule.** Write for someone who shoots every few weeks: clicks in clicks and millimetres at this distance ("One click moves the shot 4.5 mm at 45 m"), wind by what it moves, a verdict with its fix ("fine within 12 m"). mrad stays as the small print, never the headline.
+
 **The One Face Rule.** Libre Franklin carries everything, from the 46 px aim point to the 12 px plate captions. Hierarchy comes from weight (400 to 800) and size, never from a second family.
 
 **The Measurement Voice Rule.** Labels name the quantity and the unit ("Head 1.4 cm", "80 % of shots", "Side focus 40 yd"). No eyebrows, no decorative kickers, no numbering for its own sake.
@@ -272,7 +274,7 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 
 Phone-first, one column, content at most 640px wide with a 14px gutter. Only the five-tab bar (Hunt, Target, Chart, Weather, Setup) is fixed to the screen; everything else scrolls in one stack that reads once from the top, in the order a shot is set up, so the eye never jumps between a header, a footer and pop-ups.
 
-Hunt, for instant answers in the field, is a fixed first-viewport composition: the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the Shot Inputs (range with side focus, power with turret, wind with slope), the answer (aim point with the verdict pill beside it, the hold line, the turret line), then the plate. Energy, speed, holds at other powers, warnings and the profile and air rows follow below the fold. Target, a calmer page for paper at known distances, opens with the target faces, the same Shot Inputs plus eight quick distances, the Set-up List and the target face on the reticle, then the cards for measuring groups, truing, checking the reticle and the scope height. Chart opens with its dial pairs above the table; Weather opens with the conditions line, then the weather card and the wind forecast; Setup runs profile, rifle, pellet, scope, shot check, animals, display and back up.
+After a break of 8 hours or more, a Before-you-shoot card sits at the very top of Hunt and Target until the hunter taps Ready; it pushes the stack down while it is there. Hunt, for instant answers in the field, is otherwise a fixed first-viewport composition: the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the Shot Inputs (range with side focus, power with turret, wind with slope), the answer (aim point with the verdict pill beside it, the hold line, the turret line), then the plate. Below the fold, most important first: the Pass reason, energy and speed, holds at other powers, notes, the profile and air rows, then How to use it. Target, a calmer page for paper at known distances, opens with the target faces, the same Shot Inputs plus eight quick distances, the Set-up List and the target face on the reticle, then the cards for measuring groups, truing, checking the reticle and the scope height. Chart opens with its dial pairs above the table; Weather opens with the conditions line, then the weather card and the wind forecast; Setup runs profile, rifle, pellet, scope, shot check, animals, display and back up.
 
 The scope circle on Hunt is sized to the viewport height (100svh minus 493px, between 210 and 360px), so the whole plate shows above the tab bar on his OPPO's 360 x 720 app area, and the answer row keeps a 66px minimum so the plate does not jump when a fine offset appears. Other tabs stack cards with 12px between them; forms use two- or three-column grids whose fields align at the bottom. On narrow phones the chart drops its centimetre and energy columns.
 
@@ -300,7 +302,7 @@ Soft, consistent corners: 12px for controls, 16px for cards, 22px for the plate 
 
 ### Chips
 - **Species index:** raised paper, 44px tall, a 34 x 22px silhouette thumb and a one-line 14px name; selected chips turn forest with ivory text and thumb.
-- **Quick distances:** eight equal 40px chips under the range on Target; the current one is forest.
+- **Quick distances:** seven equal chips (about 43px wide, 40px tall) under the range on Target, the same size as the turret presets; the current one is forest.
 
 ### Cards / Containers
 - **Corner Style:** 16px.
@@ -327,6 +329,15 @@ Under the hold line on Hunt, the other way to make the shot: "Or dial 6 up" with
 ### Set-up List (Target)
 A definition list under the inputs, in the order the shot is set up: Turret, Aim, Wind, Group. Each row has a 14px label, a 19px value with a 14px explanation, and its action on the right (Dialled, Back to zero); dividers sit only between rows.
 
+### Before-You-Shoot Card
+After a break of 8 hours or more (counted from when the app was last in use or went to the background), a linen card with a moss inset line opens Hunt and Target: "Before you shoot", "Back after 6 weeks. Check the rifle matches the app.", then Set-up List rows for the turret (with On zero when it is off zero), the power (with Change, which opens the power sheet) and, when there were any, last time's wind and slope, already cleared. Ready (forest, full width) closes it; How to use it opens the guide at the foot of Hunt. It rises 200ms into view.
+
+### Wind By Feel
+The wind sheet starts with "How strong is it?": six 58px tiles in two columns, Calm, Light air, Light breeze, Breeze, Windy and Strong, each a 16px name over a 13px sign to look for (the Beaufort land signs). A tile sets a shoulder-height speed (two-thirds of the scale's 10 m speed); the steppers, the unit switch and the clock for the direction follow.
+
+### How To Use It
+A collapsed card at the foot of Hunt with seven steps in screen order (animal, distance, side focus, power, turret, wind and slope, aim) and one line on the check after a break.
+
 ### Context Rows
 Under the details on Hunt, two full-width rows show the profile and the air the answer was worked out for; a tap goes to Setup or Weather. They replace the old top bar, so the answer still says what it assumed.
 
@@ -343,6 +354,8 @@ Keypad, power, turret (steppers, presets, Dialled for this distance, Back to zer
 - **Do** keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill straight under the inputs, above the plate.
 - **Do** size the plate to the viewport height so the whole circle shows above the tab bar on a 360 x 720 phone, and keep the answer row at a fixed minimum height so the plate never jumps.
 - **Do** count every hold, the chart and truing from where the turret is, show a turret off zero in sand, and offer the one-tap Dialled and Back to zero.
+- **Do** give one turret answer on every screen: a hold left over under 0.15 of a mark is dead on, so Hunt, Target and the turret sheet all say there is nothing to dial.
+- **Do** clear the wind and slope after a break of 8 hours or more and ask about the turret and the zoom ring at the top of Hunt and Target; never reset the turret silently, the rifle may still be dialled.
 - **Do** label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).
 - **Do** give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.
 - **Do** keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).
@@ -350,6 +363,7 @@ Keypad, power, turret (steppers, presets, Dialled for this distance, Back to zer
 
 ### Don't:
 - **Don't** scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.
+- **Don't** make the hunter turn what he sees into numbers first: wind starts from its feel (calm to strong), the exact speed comes second.
 - **Don't** use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.
 - **Don't** use red for anything but Pass, and don't fill warnings with the Pass wash.
 - **Don't** use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.

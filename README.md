@@ -6,7 +6,9 @@ Version 2 draws the animal you are after on the reticle at its true size, says *
 head or heart-lung zone, can estimate the range from the animal's size in the scope, and measures your
 groups from a photo of a printed target. Version 2.2 reads from the top down, in the order you set up a
 shot, and has a quick turret setting: dial 10 clicks up, set the turret to 10, and every hold counts from
-there.
+there. Version 2.3 is made for someone who shoots now and then: after a break it clears last time's wind
+and slope and asks you to check the turret and the power, the wind can be set by feel, the wording is
+plainer, and there is a short "How to use it" inside the app.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
@@ -40,14 +42,20 @@ Either way: Setup → Back up now and then. Only "Get weather here" needs the in
 
 Every view reads from the top down, in the order you set up a shot: the animal, the distance and side
 focus, power and turret, wind and slope, then the answer and the picture. Only the tabs stay fixed on
-the screen.
+the screen. The steps are also inside the app: **How to use it**, at the bottom of Hunt.
+
+- **Back after a break** (8 hours or more since the app was last in use): a **Before you shoot** card
+  opens Hunt and Target. Last time's wind and slope are cleared (they belonged to that day), and it asks
+  you to check what the app cannot see: is the turret still where the app thinks (tap **On zero** if you
+  turned it back), and is the scope's zoom ring on the power shown (**Change** it to what the scope is
+  on). Tap **Ready** and it is gone.
 
 - **Hunt** (quick answers in the field): pick the animal in the strip (or "Aim ring only"), the kill zone
   (head or heart-lung) and how it stands (side-on or facing). Then the inputs, each with − and + for a
   quick change and a tap on the value for more: the **distance** (tap it for a keypad; with no reading,
   *range it by size*: count how many marks the animal covers) with the **side focus** setting beside it,
-  **power** and **turret**, **wind** (speed and clock direction) and **slope** (rangefinder angle or the
-  phone's tilt). Straight under them, the big words are the AMX point to put on the kill zone, then the
+  **power** and **turret**, **wind** (by feel, from calm to strong, or as a speed; and where it comes
+  from on a clock face) and **slope** (rangefinder angle or the phone's tilt). Straight under them, the big words are the AMX point to put on the kill zone, then the
   hold in marks and centimetres, then the turret line ("Or dial 6 up" with a **Dialled** button). The pill
   says **Take it** or **Pass** with the share of shots that would land in the kill zone and, on a pass,
   the distance it becomes fine. The picture is your AMX reticle at that power, with the animal to scale
@@ -73,8 +81,8 @@ the screen.
   off zero), and the distance at which each AMX mark is on (like Hawke's booklet charts, but for your
   rifle).
 - **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and a wind forecast you can
-  use for the shot; or GPS altitude with no signal; or type it in. Wind is set by clock face (12 = from
-  the target).
+  use for the shot (taken down to shoulder height, about two-thirds of the forecast's 10 m wind); or GPS
+  altitude with no signal; or type it in. Wind direction is a clock face (12 = from the target).
 - **Setup**, top to bottom: profile, rifle speed, pellet or slug, scope (zero, scope height, side-focus
   wheel), how strict take it or pass is, every animal's size, kill zones and minimum energy, theme,
   backup.
@@ -111,7 +119,7 @@ from the provincial conservation authority, which can also set the method. Check
   measured value.
 - Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
 
-## Validation (`npm test`, 977 checks)
+## Validation (`npm test`, 1006 checks)
 
 | Check | Result |
 |---|---|
@@ -120,7 +128,8 @@ from the provincial conservation authority, which can also set the method. Check
 | Hawke AMX reticle booklet (13220), 4 published holdover charts (.22 and .177, 16 J and 12 ft-lb) | every AMX aim-point distance within the charts' 1 m / 1 yd rounding with GA (G1 cannot match) |
 | PelletArc web calculator (GA), its default example to 35 m | drop within 0.05 cm, hold within 0.01 mil; its speeds run 0.5-1.5 m/s lower |
 | Truing round trips, wind symmetry, lag rule, reticle maths, wording and signs | pass |
-| Turret: holds after dialling, clicks to centre, wording, solver end-to-end at 10-60 m | pass |
+| Turret: holds after dialling, clicks to centre, one answer on every screen, wording, solver end-to-end at 10-60 m | pass |
+| Back after a break and wind by feel: the break wording, the Beaufort bands at shoulder height | pass |
 | Take it or pass: hit probability against Monte Carlo, ellipse sizes, spread model, range by size | pass |
 | Group measuring: homography round trips, straightening, group size and spread | pass; an end-to-end run on a synthetic, perspective-warped photo put every hole within 0.15 mm |
 
@@ -150,5 +159,7 @@ Regenerate the reference data with `tools/pybc_ref.py` (needs `pip install py-ba
   Anthony Caravaggi; Chlorocebus sabaeus by T. Michael Keesey. Facing views are drawn from simple shapes.
 - Icons: Phosphor Icons (MIT, licence in `tools/phosphor-LICENSE.txt`). Typeface: Libre Franklin
   (SIL Open Font License).
+- Wind by feel: the Beaufort scale's signs on land (WMO / Met Office), forces 0 to 5, with the speeds taken
+  to shoulder height (two-thirds of the 10 m speeds, from the log wind profile over open, bushy ground).
 - Weather: Open-Meteo (free, no key). The phone's position is rounded to about 1 km before it is
   sent; nothing else leaves the phone.

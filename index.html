@@ -21,6 +21,7 @@
   <main id="views">
     <!-- Hunt: one column, top to bottom. What it is, how far, how the scope is set, the air, then the answer and the picture. -->
     <section id="v-shoot" class="view active" aria-label="Hunt">
+      <div class="backcard" role="region" aria-label="Before you shoot" hidden></div>
       <div id="installBar" class="banner info" hidden></div>
       <div class="targetbar"><div class="strip" id="strip" role="radiogroup" aria-label="Animal"></div></div>
       <div class="toggles">
@@ -43,10 +44,26 @@
         <button class="pl pl-bl zoomfab" id="zoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"><i data-icon="magnifying-glass-plus"></i></button>
       </div>
       <div id="details"></div>
+      <div class="card howto">
+        <details id="howto">
+          <summary>How to use it<i data-icon="caret-down"></i></summary>
+          <ol class="steps">
+            <li><b>Animal.</b> Pick it in the strip at the top, then head or heart-lung and how it stands.</li>
+            <li><b>Distance.</b> Range it and tap the number to type it in. No reading? Tap the number, then "Range it by size".</li>
+            <li><b>Side focus.</b> Turn the wheel to the number shown beside the distance.</li>
+            <li><b>Power.</b> Set Power to the number on your zoom ring. The marks change size with the power, so the two must match.</li>
+            <li><b>Turret.</b> Leave it on zero and hold, or dial the clicks shown under the answer and tap Dialled. Tap Back to zero when you turn it back.</li>
+            <li><b>Wind and slope.</b> Set the wind by feel and where it comes from. Set the slope only for steep shots up or down.</li>
+            <li><b>Aim.</b> Put the named mark on the kill zone, as in the picture. Shoot only when it says Take it.</li>
+          </ol>
+          <p class="sub">After a break of 8 hours or more, Holdover clears last time's wind and slope and asks you to check the turret and the power. Before the season, check your zero on paper on the Target tab.</p>
+        </details>
+      </div>
     </section>
 
     <!-- Target: the same order for paper at a known distance, then the shot set up step by step, the picture, and the paper tools. -->
     <section id="v-check" class="view" aria-label="Target">
+      <div class="backcard" role="region" aria-label="Before you shoot" hidden></div>
       <div class="targetbar"><div class="strip" id="faces" role="radiogroup" aria-label="Paper target"></div></div>
       <div class="inputs" id="targetInputs" data-kind="target"></div>
       <h2 class="seth">Set up the shot</h2>
@@ -147,7 +164,7 @@
           <button class="btn" id="wxGps" type="button"><i data-icon="navigation-arrow"></i>No signal: GPS altitude</button>
         </div>
         <p class="sub" id="wxStatus"></p>
-        <div class="row2">
+        <div class="row2 tw">
           <label>Temperature (°C)<span class="pm"><input id="tC" type="text" inputmode="decimal"><button type="button" class="sign" id="tBelow" aria-pressed="false">Below 0</button></span></label>
           <label>Humidity (%)<input id="rh" type="text" inputmode="decimal"></label>
         </div>
