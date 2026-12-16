@@ -22,6 +22,7 @@
     <!-- Hunt: one column, top to bottom. What it is, how far, how the scope is set, the air, then the answer and the picture. -->
     <section id="v-shoot" class="view active" aria-label="Hunt">
       <div class="backcard" role="region" aria-label="Before you shoot" hidden></div>
+      <div class="speedcard" role="region" aria-label="Check the speed" hidden></div>
       <div id="installBar" class="banner info" hidden></div>
       <div class="targetbar"><div class="strip" id="strip" role="radiogroup" aria-label="Animal"></div></div>
       <div class="toggles">
@@ -64,6 +65,7 @@
     <!-- Target: the same order for paper at a known distance, then the shot set up step by step, the picture, and the paper tools. -->
     <section id="v-check" class="view" aria-label="Target">
       <div class="backcard" role="region" aria-label="Before you shoot" hidden></div>
+      <div class="speedcard" role="region" aria-label="Check the speed" hidden></div>
       <div class="targetbar"><div class="strip" id="faces" role="radiogroup" aria-label="Paper target"></div></div>
       <div class="inputs" id="targetInputs" data-kind="target"></div>
       <h2 class="seth">Set up the shot</h2>
@@ -250,6 +252,7 @@
         <button class="srow" type="button" data-sec="pellet" aria-expanded="false" aria-controls="sec-pellet"><span class="sl">Pellet</span><span class="sv" id="sum-pellet"></span><i data-icon="caret-down"></i></button>
         <div class="sect" id="sec-pellet" hidden>
         <label>Projectile<select id="projSel"></select></label>
+        <div id="projNote" class="banner info" role="status" hidden></div>
         <div id="projInfo" class="projinfo"></div>
         <details id="projAdd">
           <summary>Add your own pellet or slug<i data-icon="caret-down"></i></summary>

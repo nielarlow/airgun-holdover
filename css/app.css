@@ -199,7 +199,7 @@ body.shoot #reticleBox { width: min(100%, 360px, max(210px, calc(100vh - 493px))
 .facts div:nth-child(even) { padding-left: 12px; border-left: 1px solid var(--hair); }
 .facts dt { font-size: 13px; color: var(--ink-2); font-weight: 600; }
 .facts dd { margin: 2px 0 0; font-size: 19px; font-weight: 750; letter-spacing: -0.01em; }
-.facts dd small { font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+.facts dd small { font-size: 13px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; white-space: nowrap; }
 .powers { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 2px 0; font-size: 14px; color: var(--ink-2); align-items: center; }
 .powers span { background: var(--tint); border-radius: 8px; padding: 4px 8px; color: var(--ink); }
 .powers span.cur { background: var(--accent); color: var(--on-accent); }
@@ -404,7 +404,7 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color !important; }
   button:active, .chip:active, summary:active, .rangeval:active { transform: none; }
-  .banner, .verdict-enter, #measure, .backcard { animation-name: fade; animation-duration: 160ms; }
+  .banner, .verdict-enter, #measure, .backcard, .speedcard { animation-name: fade; animation-duration: 160ms; }
   dialog.sheet, dialog.sheet[data-open] { transform: none; opacity: 0; transition: opacity 160ms var(--ease-out) !important; }
   dialog.sheet[data-open] { opacity: 1; }
 }
@@ -418,10 +418,10 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
   body.print-card #cardBox { background: none; border: 0; padding: 0; }
   body.print-card .pcwrap { justify-content: flex-start; margin: 0; }
   body.print-card .pcard { height: 105mm; min-height: 0; border: 0.3mm dashed #000; background: #fff; color: #000; }
-  body.print-card .pch span, body.print-card .pcf, body.print-card .pct thead th { color: #000; }
+  body.print-card .pch span, body.print-card .pcf, body.print-card .pctab thead th { color: #000; }
   /* on paper the card is set in print sizes: on screen it keeps the 12 px floor */
-  .pch b { font-size: 11pt; } .pch span { font-size: 8pt; } .pct { font-size: 9pt; } .pct thead th { font-size: 7.5pt; } .pcf { font-size: 7.5pt; }
-  body.print-card .pcard { gap: 2mm; } .pct th, .pct td { padding: 0.4mm 1mm; }
+  .pch b { font-size: 11pt; } .pch span { font-size: 8pt; } .pctab { font-size: 9pt; } .pctab thead th { font-size: 7.5pt; } .pcf { font-size: 7.5pt; }
+  body.print-card .pcard { gap: 2mm; } .pctab th, .pctab td { padding: 0.4mm 1mm; }
   body { background: #fff; color: #000; }
   .card { border: none; padding: 0; }
   #views { padding: 0; }
@@ -448,14 +448,16 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 .marklist .btn { min-height: 40px; padding: 4px 12px; font-size: 14px; }
 .quick.presets { margin: 10px 0 4px; }
 
-/* back after a break: the check card at the top of Hunt and Target */
-.backcard { background: var(--tint); border-radius: var(--r); padding: 14px 14px 12px; margin: 0 0 12px; box-shadow: inset 0 0 0 1px var(--rule); animation: rise 200ms var(--ease-out); }
-.backcard h2 { margin: 0 0 2px; }
-.backcard .sub { margin: 0; }
+/* back after a break, and a speed that does not suit the pellet: check cards at the top of Hunt and Target */
+.backcard, .speedcard { background: var(--tint); border-radius: var(--r); padding: 14px 14px 12px; margin: 0 0 12px; box-shadow: inset 0 0 0 1px var(--rule); animation: rise 200ms var(--ease-out); }
+.backcard h2, .speedcard h2 { margin: 0 0 2px; }
+.backcard .sub, .speedcard .sub { margin: 0; }
 .backcard .setlist { margin: 6px 0 0; }
 .backcard .setlist > div { padding: 9px 0; }
-.backcard .btnrow { margin-top: 8px; }
-.backcard .btnrow .btn.primary { flex: 1 1 auto; }
+.backcard .btnrow, .speedcard .btnrow { margin-top: 8px; }
+.backcard .btnrow .btn.primary, .speedcard .btnrow .btn.primary { flex: 1 1 auto; }
+.speedcard .btnrow + .sub { margin-top: 8px; font-size: 14px; line-height: 1.4; }
+.nw { white-space: nowrap; }
 
 /* how to use it, at the foot of Hunt */
 .howto details { margin: 0; border: 0; padding: 0; }
@@ -526,11 +528,11 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 .pch b { font-size: 15px; line-height: 1.15; font-weight: 800; }
 .pch span { font-size: 12px; line-height: 1.25; color: var(--ink-2); }
 .pch .pcp { color: var(--ink); font-weight: 700; }
-.pct { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.25; }
-.pct th, .pct td { padding: 0.55mm 1mm; text-align: left; border-bottom: 1px solid var(--hair); }
-.pct thead th { font-size: 12px; font-weight: 800; color: var(--ink-2); border-bottom: 1.5px solid var(--ink); }
-.pct tbody th { font-weight: 800; }
-.pct td:nth-child(2) { font-weight: 700; }
-.pct th:last-child, .pct td:last-child { text-align: right; }
-.pct tr.z th, .pct tr.z td { background: var(--tint); }
+.pctab { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.25; }
+.pctab th, .pctab td { padding: 0.55mm 1mm; text-align: left; border-bottom: 1px solid var(--hair); }
+.pctab thead th { font-size: 12px; font-weight: 800; color: var(--ink-2); border-bottom: 1.5px solid var(--ink); }
+.pctab tbody th { font-weight: 800; }
+.pctab td:nth-child(2) { font-weight: 700; }
+.pctab th:last-child, .pctab td:last-child { text-align: right; }
+.pctab tr.z th, .pctab tr.z td { background: var(--tint); }
 .pcf { margin: auto 0 0; font-size: 12px; line-height: 1.3; color: var(--ink-2); }

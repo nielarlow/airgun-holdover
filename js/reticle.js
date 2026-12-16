@@ -31,16 +31,31 @@ function reticleMarkup() {
 }
 
 // Where the label that names the aim point goes on the plate, in marks: just past the feature's end,
-// on the side away from the target (it sits right of centre when aimX > 0.3), inside the glass by edge
-// marks: its far corner (halfHeight from its middle, rounded by corner) must stay inside. Tries the other
-// side when one does not fit; null when neither does or there is nothing to name.
-export function markTagSpot(dv, R, aimX, labelMarks, edgeMarks = 0, halfHeight = 0, corner = 0) {
+// on the side away from the target (left when the target sits right of centre, aimX > 0.3), inside the
+// glass by edge marks: its far corner (halfHeight from its middle, rounded by corner) must stay inside.
+// It never covers keep.zone (the kill zone or aim ring: { cx, cy, r }) and keeps off keep.ring (the shot
+// ellipse: { cx, cy, rx, ry }) when there is room, on either side. Null when nothing fits or there is
+// nothing to name.
+export function markTagSpot(dv, R, aimX, labelMarks, edgeMarks = 0, halfHeight = 0, corner = 0, keep = {}) {
   if (!dv || dv.at == null || dv.at === 0) return null;
-  const glass = Math.min(R, 14.6) - edgeMarks, start = dv.half + 0.05;
-  const xo = start + labelMarks, yo = Math.abs(dv.at) + halfHeight;
-  const far = Math.hypot(Math.max(0, xo - corner), Math.max(0, yo - corner)) + corner;
-  if (far > glass) return null;
-  return aimX > 0.3 ? { x: -start, y: dv.at, side: -1 } : { x: start, y: dv.at, side: 1 };
+  const glass = Math.min(R, 14.6) - edgeMarks, gap = 0.05, yo = Math.abs(dv.at) + halfHeight;
+  // how far out from the vertical line the label must start, on one side, to pass an ellipse at its height
+  const past = (e, side) => {
+    if (!e || !(e.rx > 0) || !(e.ry > 0)) return 0;
+    const dy = Math.max(0, Math.abs(e.cy - dv.at) - halfHeight);
+    return dy >= e.ry ? 0 : side * e.cx + e.rx * Math.sqrt(1 - (dy / e.ry) ** 2) + gap;
+  };
+  const zone = keep.zone ? { cx: keep.zone.cx, cy: keep.zone.cy, rx: keep.zone.r, ry: keep.zone.r } : null;
+  const first = aimX > 0.3 ? -1 : 1;
+  for (const ring of [keep.ring, null]) {
+    for (const side of [first, -first]) {
+      const start = Math.max(dv.half + gap, past(zone, side), past(ring, side));
+      const xo = start + labelMarks;
+      if (Math.hypot(Math.max(0, xo - corner), Math.max(0, yo - corner)) + corner <= glass) return { x: side * start, y: dv.at, side };
+    }
+    if (!keep.ring) break;
+  }
+  return null;
 }
 
 export class ReticleView {
@@ -91,13 +106,14 @@ export class ReticleView {
   setDragging(d) { this.host.classList.toggle('dragging', !!d); }
 
   // Name the aim point's feature on the plate (dv from describeVertical); nothing for the centre.
-  setTag(dv, aimX) {
+  // keep: what the label must not cover (see markTagSpot).
+  setTag(dv, aimX, keep = {}) {
     const t = this.tag, w = this.host.getBoundingClientRect().width;
     if (!dv || !dv.at || !w) { t.hidden = true; return; }
     t.textContent = dv.point;
     t.hidden = false;
     const pxPerMark = w / (2 * this.R);
-    const spot = markTagSpot(dv, this.R, aimX, (t.offsetWidth + 5) / pxPerMark, 4 / pxPerMark, t.offsetHeight / 2 / pxPerMark, 8 / pxPerMark);
+    const spot = markTagSpot(dv, this.R, aimX, (t.offsetWidth + 5) / pxPerMark, 4 / pxPerMark, t.offsetHeight / 2 / pxPerMark, 8 / pxPerMark, keep);
     if (!spot) { t.hidden = true; return; }
     // placed by transform from the top left corner: right of the feature, or left of it
     const x = (spot.x + this.R) * pxPerMark, y = (spot.y + this.R) * pxPerMark;

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T06:56:55+00:00",
+  "generatedAt": "2026-12-16T11:07:45+00:00",
   "title": "Design System: Holdover",
   "extensions": {
     "colorMeta": {
@@ -495,6 +495,14 @@
       "css": ".ds-back { max-width: 340px; background: #ECE5D4; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 0 1px #87927B; font-family: 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-back h2 { margin: 0 0 2px; font-size: 20px; font-weight: 750; } .ds-back p { margin: 0; font-size: 15px; color: #4E654C; } .ds-back dl { margin: 6px 0 0; } .ds-back dl > div { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center; padding: 9px 0; } .ds-back dl > div + div { border-top: 1px solid #DAD5C6; } .ds-back dt { font-size: 14px; font-weight: 700; color: #4E654C; } .ds-back dd { margin: 0; font-size: 19px; font-weight: 800; } .ds-back dd small { display: block; font-size: 14px; font-weight: 500; color: #4E654C; } .ds-back dl button { min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; font: 700 15px 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-ready { width: 100%; margin-top: 8px; min-height: 48px; border: 0; border-radius: 12px; background: #34483A; color: #F5F3EB; font: 700 16px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; }"
     },
     {
+      "name": "Speed Check Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A speed that does not suit the pellet: which way the holds go wrong, then the one-tap fix.",
+      "html": "<div class=\"ds-speed\"><h2>Check the speed</h2><p>At 275 m/s, the JSB Exact Jumbo Monster 25.39 gr would carry 62 J, more than the rifle's 40 J, so the holds come out too small and past 20 m shots land low.</p><div class=\"ds-row\"><button class=\"ds-use\">Use 221 m/s</button><button>Setup</button></div></div>",
+      "css": ".ds-speed { max-width: 340px; background: #ECE5D4; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 0 1px #87927B; font-family: 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-speed h2 { margin: 0 0 2px; font-size: 20px; font-weight: 750; } .ds-speed p { margin: 0; font-size: 15px; color: #4E654C; } .ds-speed .ds-row { display: flex; gap: 8px; margin-top: 8px; } .ds-speed button { min-height: 48px; padding: 4px 14px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; color: #2C3D31; font: 700 16px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-speed .ds-use { flex: 1 1 auto; border: 0; background: #34483A; color: #F5F3EB; }"
+    },
+    {
       "name": "Wind By Feel",
       "kind": "custom",
       "refersTo": "card",
@@ -614,7 +622,8 @@
       "Do keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).",
       "Do write the hold as the reticle feature first (\"2nd dot\", \"1½ bar\") and the offset second (\"0.2 higher\"), and label that feature on the plate in the same sand as its name in the answer.",
       "Do show where a Pass becomes a take, for both kill zones, on one distance scale, and say what to do (\"Get within 22 m for the head, or within 42 m for heart-lung\").",
-      "Do keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place."
+      "Do keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place.",
+      "Do keep the speed and the pellet together: a new pellet keeps the rifle's energy (a heavier pellet is slower), and a speed that does not suit the pellet gets a check card at the top of Hunt and Target with the one-tap fix."
     ],
     "donts": [
       "Don't scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.",

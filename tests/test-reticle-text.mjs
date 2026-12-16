@@ -45,6 +45,18 @@ check('no room on either side: no label', markTagSpot(dv(2.4), 2.915, 0, 1.4, 0.
 check('nothing to name at the centre', markTagSpot(dv(0.1), 15.2, 0, 2, 1) === null);
 check('whole reticle: a post line label fits', !!markTagSpot(dv(7.3), 15.2, 0, 2.5, 1.9));
 check('the label\'s height counts: a tall label near the edge does not fit', !!markTagSpot(dv(1.3), 2.915, -0.9, 1.4, 0.15, 0) && !markTagSpot(dv(1.3), 2.915, -0.9, 1.4, 0.15, 0.9));
+// It never covers the kill zone, and keeps off the shot ring when there is room (post line 7 for a hold of 7.3)
+const ring = { cx: 0, cy: 7.3, rx: 2.2, ry: 1.2 }, zone = { cx: 0, cy: 7.3, r: 0.6 };
+const k1 = markTagSpot(dv(7.3), 15.2, 0, 5, 0.5, 0.6, 0.5, { zone, ring });
+check('room: the label starts just past the shot ring', k1 && k1.side === 1 && Math.abs(k1.x - 2.25) < 1e-9 && k1.y === 7);
+const k2 = markTagSpot(dv(7.3), 15.2, 0, 10.8, 0.5, 0.6, 0.5, { zone, ring });
+check('no room past the ring: the label still clears the kill zone', k2 && Math.abs(k2.x - 0.65) < 1e-9);
+const k3 = markTagSpot(dv(7.3), 15.2, 1.5, 5, 0.5, 0.6, 0.5, { zone: { ...zone, cx: 1.5 }, ring: { ...ring, cx: 1.5 } });
+check('wind puts the target right: the label goes left, past the ring', k3 && k3.side === -1 && Math.abs(k3.x + 0.75) < 1e-9);
+check('a kill zone on the other side does not move the label', Math.abs(markTagSpot(dv(1.3), 2.915, -0.9, 1.4, 0.36, 0, 0, { zone: { cx: -0.9, cy: 1.3, r: 1 } }).x - 0.55) < 1e-9);
+check('never over the kill zone: no room beside it, no label', markTagSpot(dv(1.3), 2.915, 0, 1.4, 0.36, 0, 0, { zone: { cx: 0, cy: 1.5, r: 1 } }) === null);
+const k5 = markTagSpot(dv(7.3), 15.2, 0, 5, 0.5, 0.6, 0.5, { ring: { cx: 0, cy: 9, rx: 3, ry: 1 } });
+check('a ring above or below the label\'s height does not push it', k5 && Math.abs(k5.x - 0.285) < 1e-9);
 
 // End-to-end sign chain used by the Shoot screen: wind from the right -> pellet drifts left ->
 // hold right -> the target is drawn LEFT of centre (aimX < 0); a long shot -> target BELOW centre (aimY > 0).

@@ -12,7 +12,9 @@ plainer, and there is a short "How to use it" inside the app. Version 2.4 names 
 with on the reticle picture. It shows on one distance scale where the animal is a take, for the head and
 for heart-lung, and a pass says what to do. The paper checks for the season are now one list, and it
 works out how many clicks move the zero. Setup fits on one screen, and the Chart prints a pocket card
-of clicks and holds.
+of clicks and holds. Version 2.4.1 keeps the speed and the pellet together. A new pellet keeps the
+rifle's energy, not the old speed, and a speed that does not suit the pellet brings up a
+**Check the speed** card with a one-tap fix.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
@@ -115,7 +117,14 @@ Four inputs are estimates until you check them. All four are on Target → **Rea
 which ticks each one off as it is done:
 
 1. **Muzzle speed** (275 m/s with JSB Exact Jumbo 15.89 gr ≈ Gamo's 40 J rating). Without a
-   chronograph, shoot a group at 45-55 m and let **Speed → True it** set the speed.
+   chronograph, shoot a group at 45-55 m and let **Speed → True it** set the speed. The speed belongs
+   to the pellet: a 25.39 gr pellet leaves the same rifle at about 220 m/s, not 275.
+   - **Changing the pellet** in Setup keeps the muzzle energy and changes the speed to match, and
+     says so. If the old speed did not suit the old pellet either, it starts from the rifle's rating.
+   - **A speed that does not suit the pellet**, giving more than a quarter more or less energy than
+     the rifle's rating, brings up a **Check the speed** card on Hunt and Target. It says which way
+     the holds would be wrong and offers the speed the rating gives that pellet in one tap. A speed
+     ticked as measured or trued is never questioned.
 2. **Scope height** (5.0 cm default). Measure it.
 3. **Reticle at your magnification**: the AMX dots are 1 mrad apart only at exactly 10×. Check the
    power you hunt at.
@@ -142,7 +151,7 @@ from the provincial conservation authority, which can also set the method. Check
   measured value.
 - Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
 
-## Validation (`npm test`, 1023 checks)
+## Validation (`npm test`, 1050 checks)
 
 | Check | Result |
 |---|---|
@@ -154,7 +163,8 @@ from the provincial conservation authority, which can also set the method. Check
 | Turret: holds after dialling, clicks to centre, one answer on every screen, wording, solver end-to-end at 10-60 m | pass |
 | Back after a break and wind by feel: the break wording, the Beaufort bands at shoulder height | pass |
 | Take it or pass: hit probability against Monte Carlo, ellipse sizes, spread model, range by size | pass |
-| Mark names on the picture: the label beside each AMX dot, bar and post, never past the glass; what a pass says to do, in every case | pass |
+| Mark names on the picture: the label beside each AMX dot, bar and post, never past the glass, never over the kill zone, past the shot ring when there is room; what a pass says to do, in every case | pass |
+| Speed and pellet: the energy check against the rating, the speed the rating gives, a new pellet keeping the energy (or starting from the rating when the old speed did not fit) | pass |
 | Group measuring: homography round trips, straightening, group size and spread | pass; an end-to-end run on a synthetic, perspective-warped photo put every hole within 0.15 mm |
 
 Notes: JBM's online calculators have been retired, so py-ballisticcalc (validated against JBM by

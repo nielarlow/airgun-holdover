@@ -332,6 +332,9 @@ A definition list under the inputs, in the order the shot is set up: Turret, Aim
 ### Before-You-Shoot Card
 After a break of 8 hours or more (counted from when the app was last in use or went to the background), a linen card with a moss inset line opens Hunt and Target: "Before you shoot", "Back after 6 weeks. Check the rifle matches the app.", then Set-up List rows for the turret (with On zero when it is off zero), the power (with Change, which opens the power sheet) and, when there were any, last time's wind and slope, already cleared. Ready (forest, full width) closes it; How to use it opens the guide at the foot of Hunt. It rises 200ms into view.
 
+### Speed Check Card
+The same linen card, under the Before-you-shoot card when both show, when an estimated speed gives the pellet more than a quarter more or less energy than the rifle's rating (most often a speed kept from another pellet): "Check the speed", then the speed, the pellet and its energy against the rating and which way the holds go wrong ("too small, and past 20 m shots land low"). Use 221 m/s (forest, full width: the speed the rating gives this pellet) fixes it in one tap; Setup opens the Rifle row. A measured or trued speed never raises it. In Setup the Rifle row's tag says "too fast for the pellet" until it is fixed, and a pellet change keeps the energy and says what the speed became.
+
 ### Wind By Feel
 The wind sheet starts with "How strong is it?": six 58px tiles in two columns, Calm, Light air, Light breeze, Breeze, Windy and Strong, each a 16px name over a 13px sign to look for (the Beaufort land signs). A tile sets a shoulder-height speed (two-thirds of the scale's 10 m speed); the steppers, the unit switch and the clock for the direction follow.
 
@@ -339,10 +342,10 @@ The wind sheet starts with "How strong is it?": six 58px tiles in two columns, C
 A collapsed card at the foot of Hunt with seven steps in screen order (animal, distance, side focus, power, turret, wind and slope, aim) and one line on the check after a break.
 
 ### Mark Label
-On the plate, a sand label with a small diamond pointer names the feature the answer names ("1½ bar", "1st dot", "Post line 7 up") and points at its end, 13px/800, on the side away from the target, only where it fits inside the glass. The name in the answer carries the same sand behind it.
+On the plate, a sand label with a small diamond pointer names the feature the answer names ("1½ bar", "1st dot", "Post line 7 up") and points at its end, 13px/800, on the side away from the target, only where it fits inside the glass. It never covers the kill zone or the aim ring, and starts past the shot ring when there is room (on either side); with no room it hides. The name in the answer carries the same sand behind it.
 
 ### Take-It Bars
-Under the plate when an animal is chosen: "Where it's a take for a rabbit" with "now 52 m", then a row per kill zone (14px name, 13px range) with a 14px pill track: the take range filled (forest for the chosen zone, faded sage for the other), a 2px ink line at the current distance, and an axis every 20 m. A tap on a row picks that zone. While an input is changing, the bars wait for the taps to stop.
+Under the plate when an animal is chosen: "Where it's a take for a rabbit" with "now 52 m", then a row per kill zone (14px name, 13px range) with a 14px pill track: the take range filled (forest for the chosen zone, faded sage for the other), a 2px ink line at the current distance, and an axis in four even steps to a little past where you are (60, 80, 100, 120 or 160 m), so the line never sits on the end of a bar and the last two numbers never touch. A tap on a row picks that zone. While an input is changing, the bars wait for the taps to stop.
 
 ### Season Checklist
 On Target: "Ready for the season", how many of five checks are done, then a row per check: a 22px status disc (moss ring to do; forest with an ivory tick done), the check in 16px/800 with a 14px line of what is known, and a mini button (Measure, Check, True it) that opens the tool under the row and becomes Close. The zero check reads the last group at the zero distance and gives the clicks to move the zero.
@@ -377,6 +380,7 @@ Keypad, power, turret (steppers, presets, Dialled for this distance, Back to zer
 - **Do** write the hold as the reticle feature first ("2nd dot", "1½ bar") and the offset second ("0.2 higher"), and label that feature on the plate in the same sand as its name in the answer.
 - **Do** show where a Pass becomes a take, for both kill zones, on one distance scale, and say what to do ("Get within 22 m for the head, or within 42 m for heart-lung").
 - **Do** keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place.
+- **Do** keep the speed and the pellet together: a new pellet keeps the rifle's energy (a heavier pellet is slower), and a speed that does not suit the pellet gets a check card at the top of Hunt and Target with the one-tap fix.
 
 ### Don't:
 - **Don't** scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.
