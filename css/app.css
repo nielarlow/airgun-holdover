@@ -74,24 +74,14 @@ p { margin: 6px 0; }
 /* press feedback, plan 001 */
 button, .chip, summary { transition: transform 160ms var(--ease-out), background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
 button:active, .chip:active, summary:active { transform: scale(0.97); }
-.rangeval:active, .animalbtn:active { transform: scale(0.98); }
+.rangeval:active { transform: scale(0.98); }
 
 #app { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
-/* top bar */
-#top { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: calc(env(safe-area-inset-top) + 4px) max(14px, calc(50vw - 306px)) 4px; background: var(--bg); border-bottom: 1px solid var(--hair); }
-.profilebtn { display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 2px; min-height: 44px;
-  font-size: 16px; font-weight: 700; color: var(--ink); max-width: 52vw; }
-.profilebtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.profilebtn .ic { width: 16px; height: 16px; color: var(--ink-2); }
-.magbox { display: flex; align-items: center; gap: 3px; flex: none; }
 .iconbtn { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--hair); background: var(--raised); color: var(--ink); padding: 0; }
 .iconbtn .ic { width: 20px; height: 20px; }
-.magval { min-width: 52px; height: 42px; border-radius: 12px; border: 0; background: var(--tint); color: var(--ink); font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
 
-#views { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px 14px calc(env(safe-area-inset-bottom) + 84px); }
-body.docked #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 126px); }
+#views { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 76px); }
 .view { display: none; }
 .view.active { display: block; }
 .card { background: var(--raised); border: 1px solid var(--hair); border-radius: var(--r); padding: 16px; margin: 0 0 12px; }
@@ -115,30 +105,24 @@ body.docked #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 1
 .toggles .segline { margin: 0; }
 .toggles .segline button { padding: 8px 3px; white-space: nowrap; letter-spacing: -0.01em; }
 .segline button:disabled { opacity: .45; }
-.animalbtn { flex: 1; display: flex; align-items: center; gap: 10px; border: 1px solid var(--hair); background: var(--raised); border-radius: var(--r-s);
-  padding: 6px 10px 6px 8px; min-height: 52px; text-align: left; }
-.animalbtn .thumb { width: 40px; height: 32px; fill: var(--ink); flex: none; }
-.animalbtn b { display: block; font-size: 16px; line-height: 1.15; font-weight: 700; }
-.animalbtn small { display: block; font-size: 13px; color: var(--ink-2); line-height: 1.2; }
-.animalbtn .ic { margin-left: auto; width: 16px; height: 16px; color: var(--ink-2); }
-.seg { display: flex; gap: 2px; background: var(--tint); border-radius: var(--r-s); padding: 3px; }
-.seg button { border: 0; background: transparent; border-radius: 9px; padding: 6px 10px; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
-.seg button[aria-pressed=true], .seg button[aria-checked=true] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgb(52 72 58 / .18); }
-.targetbar .seg { flex-direction: column; gap: 2px; padding: 3px; }
-.targetbar .seg button { min-height: 22px; padding: 2px 8px; font-size: 13px; border-radius: 7px; }
 
 /* shoot: the answer */
-.answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; margin: 0 2px 6px; }
+/* the first row keeps room for the aim point, its fine offset and a three-line Pass pill, so the plate never jumps */
+.answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(66px, auto); gap: 2px 12px; align-items: start; margin: 0 2px 4px; }
+.answer .point { align-self: center; }
 .point { font-size: clamp(38px, 11.6vw, 46px); line-height: 1.02; font-weight: 800; letter-spacing: -0.025em; color: var(--ink); }
-.point small { display: inline-block; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-2); margin-left: 8px; vertical-align: 6px; }
+.point small { display: block; font-size: 19px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; color: var(--ink-2); margin-top: 1px; }
 .point.long { font-size: clamp(30px, 8.6vw, 34px); line-height: 1.1; }
-.point.long small { font-size: 18px; vertical-align: 3px; }
+.point.long small { font-size: 18px; }
 .holdline { grid-column: 1 / -1; font-size: 16px; color: var(--ink); }
 .holdline b { font-weight: 750; }
 .holdline .dim { color: var(--ink-2); }
-.windline { grid-column: 1 / -1; font-size: 16px; color: var(--ink); }
-.dialrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 15px; color: var(--ink-2); }
-.dialrow b { color: var(--ink); font-weight: 750; }
+/* the turret line under the hold: what to dial for a centre hold, and a tap once it is dialled */
+.dialline { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.dialtxt { font-size: 16px; color: var(--ink-2); line-height: 1.25; }
+.dialtxt b { color: var(--ink); font-weight: 800; }
+.btn.mini { min-height: 40px; padding: 4px 12px; font-size: 15px; gap: 6px; flex: none; }
+.btn.mini .ic { width: 18px; height: 18px; }
 .facts .wide { grid-column: 1 / -1; padding-left: 0 !important; border-left: 0 !important; }
 .factnote { margin: 8px 2px 0; font-size: 14px; }
 .verdict { border-radius: 999px; padding: 8px 14px; font-size: 15px; font-weight: 800; white-space: nowrap; align-self: center; text-align: center; line-height: 1.15; }
@@ -171,12 +155,11 @@ body.docked #views { padding-bottom: calc(env(safe-area-inset-bottom) + 57px + 1
 .zoomfab .ic { width: 22px; height: 22px; }
 .zoomfab span { font-size: 14px; font-weight: 800; letter-spacing: -0.01em; }
 .zoomfab[aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.zoomtag { position: absolute; left: 58px; bottom: 19px; z-index: 1; font-size: 13px; font-weight: 800; color: var(--mount-ink); }
 .reticle { position: relative; width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--scope-bg);
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25); }
-/* on the Shoot tab the whole scope picture fits between the answer and the range panel */
-body.shoot #reticleBox { width: min(100%, 360px, max(220px, calc(100vh - 470px))); }
-@supports (height: 100svh) { body.shoot #reticleBox { width: min(100%, 360px, max(220px, calc(100svh - 470px))); } }
+/* on Hunt the whole scope picture fits under the inputs and the answer, above the tabs */
+body.shoot #reticleBox { width: min(100%, 360px, max(210px, calc(100vh - 493px))); }
+@supports (height: 100svh) { body.shoot #reticleBox { width: min(100%, 360px, max(210px, calc(100svh - 493px))); } }
 .reticle-svg { width: 100%; height: 100%; display: block; }
 .ret-bg { fill: var(--scope-bg); }
 .g0 { stop-color: var(--glass-0); } .g1 { stop-color: var(--glass-1); } .g2 { stop-color: var(--glass-2); }
@@ -223,39 +206,49 @@ body.shoot #reticleBox { width: min(100%, 360px, max(220px, calc(100vh - 470px))
 .banner.note b { color: var(--ink); }
 .banner .btn { margin-top: 8px; }
 
-/* range dock */
-.rangedock { position: fixed; left: 0; right: 0; z-index: 5; bottom: calc(env(safe-area-inset-bottom) + 57px); background: var(--raised);
-  border-top: 1px solid var(--hair); padding: 7px 14px 7px; }
-.rangedock input[type=range] { margin: 5px auto 3px; height: 28px; }
-.rangedock > * { max-width: 612px; margin-left: auto; margin-right: auto; }
-.rangerow { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px auto; gap: 8px; align-items: center; }
-.step { height: 50px; border-radius: 14px; border: 1px solid var(--hair); background: var(--bg); display: grid; place-items: center; color: var(--ink); }
+/* the shot inputs: one stack read top to bottom, the same stepper everywhere (distance, power, turret, wind, slope) */
+.inputs { display: grid; gap: 6px; margin: 0 0 10px; }
+.rangerow { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 0.9fr); gap: 6px; align-items: stretch; height: 50px; }
+.step, .dstep { border-radius: 12px; border: 1px solid var(--hair); background: var(--raised); display: grid; place-items: center; color: var(--ink); padding: 0; }
 .step .ic { width: 24px; height: 24px; }
-.rangeval { height: 50px; display: flex; align-items: baseline; justify-content: center; gap: 6px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); }
-.rangeval b { font-size: 36px; line-height: 50px; font-weight: 800; letter-spacing: -0.02em; }
-.rangeval span { font-size: 18px; font-weight: 700; opacity: .85; }
-.rangeval em { font-style: normal; font-size: 12px; font-weight: 700; align-self: center; opacity: .8; margin-right: 2px; }
+.dstep .ic { width: 20px; height: 20px; }
+.sizebig .step { height: 56px; }
+/* the distance: the one value in forest, its label stacked above it like every other value box */
+.rangeval { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); padding: 0 6px; line-height: 1; }
+.rangeval em { font-style: normal; font-size: 13px; font-weight: 700; opacity: .85; line-height: 1.1; }
+.rangeval .rv { display: flex; align-items: baseline; gap: 3px; }
+.rangeval b { font-size: 33px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; }
+.rangeval .rv span { font-size: 16px; font-weight: 700; opacity: .85; }
+.sftile, .dval { border: 0; border-radius: 12px; background: var(--tint); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 4px; line-height: 1.1; text-align: center; }
+.dcap { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 13px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.dcap .ic { width: 15px; height: 15px; }
+.dnum, .sfval { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; color: var(--ink); }
+.dnum.long { font-size: 16px; }
+.dnum small { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-left: 3px; letter-spacing: 0; }
+.dialpair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dial { display: grid; grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 4px; height: 46px; }
+/* a turret off zero stays marked in sand: every hold now counts from it */
+.dial.set .dval { background: var(--sel); }
+.dial.set .dcap { color: var(--ink); }
+.windarrow { display: inline-grid; place-items: center; transition: transform 250ms var(--ease-in-out); }
+.windarrow .ic { width: 14px; height: 14px; }
 input[type=range] { width: 100%; margin: 8px 0 4px; accent-color: var(--accent); height: 30px; display: block; }
-.quick { display: flex; gap: 5px; margin-top: 6px; }
-.quick::-webkit-scrollbar { display: none; }
-.quick button { flex: 1 1 0; min-width: 0; padding: 0; min-height: 36px; border-radius: 10px; border: 1px solid var(--hair); background: var(--bg); font-size: 15px; font-weight: 700; color: var(--ink); }
+.quick { display: flex; gap: 5px; }
+.quick button { flex: 1 1 0; min-width: 0; padding: 0; min-height: 40px; border-radius: 10px; border: 1px solid var(--hair); background: var(--raised); font-size: 15px; font-weight: 700; color: var(--ink); }
 .quick button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.bysize { height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--hair); background: var(--bg); color: var(--ink); font-size: 13px; font-weight: 750; }
-.bysize .ic { width: 20px; height: 20px; }
-/* the dock: Hunt shows the quick-adjust tiles, Target the quick distances */
-.rangedock.hunt .quick, .rangedock.target .adjrow, .rangedock.target .bysize { display: none; }
-.rangedock.target .rangerow { grid-template-columns: 48px minmax(0, 1fr) 48px; }
-.adjrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
-.adj { min-height: 44px; border-radius: 12px; border: 1px solid var(--hair); background: var(--bg); color: var(--ink); display: flex; align-items: center; gap: 7px; padding: 4px 8px; text-align: left; }
-.adj > .ic, .adj .windarrow .ic { width: 20px; height: 20px; color: var(--ink-2); flex: none; }
-.adj .windarrow { display: grid; place-items: center; flex: none; transition: transform 250ms var(--ease-in-out); }
-.adj span { display: block; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.15; }
-.adj b { display: block; font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* what the answer rests on, at the foot of Hunt: tap to change it where it is set */
+.ctx { margin: 16px 0 0; border-top: 1px solid var(--hair); }
+.ctxrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--hair); padding: 10px 2px; min-height: 52px; font-size: 14px; color: var(--ink-2); line-height: 1.35; }
+.ctxrow span { flex: 1; }
+.ctxrow b { display: block; font-size: 15px; color: var(--ink); font-weight: 750; }
+.ctxrow .ic { width: 18px; height: 18px; color: var(--ink-2); }
+.ctxrow .warnc { color: var(--pass); font-weight: 700; }
 
 /* tabs */
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 4px max(6px, calc(50vw - 314px)) calc(env(safe-area-inset-bottom) + 4px); background: var(--bg); border-top: 1px solid var(--hair); }
-#tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 49px; justify-content: center;
+#tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 46px; justify-content: center;
   font-size: 12px; font-weight: 700; color: var(--ink-2); }
 #tabs .ic { width: 22px; height: 22px; }
 #tabs button.active { color: var(--ink); }
@@ -346,7 +339,6 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 .maggrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
 .maggrid button { min-height: 48px; border-radius: 12px; border: 1px solid var(--hair); background: var(--bg); font-weight: 800; font-size: 16px; }
 .maggrid button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.list button { display: flex; width: 100%; text-align: left; margin: 0 0 8px; }
 
 /* the field-guide index */
 .guide h3 { font-size: 14px; color: var(--ink-2); margin: 16px 0 6px; font-weight: 700; }
@@ -394,22 +386,21 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 
 @media (max-width: 370px) {
   .point { font-size: 40px; }
-  .rangeval b { font-size: 34px; }
+  .rangeval b { font-size: 31px; }
   .row3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .targetbar .seg button { padding: 2px 6px; }
 }
 
 /* reduced motion: drop movement, keep gentle fades and colour feedback (plan 004) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color !important; }
-  button:active, .chip:active, summary:active, .rangeval:active, .animalbtn:active { transform: none; }
+  button:active, .chip:active, summary:active, .rangeval:active { transform: none; }
   .banner, .verdict-enter, #measure { animation-name: fade; animation-duration: 160ms; }
   dialog.sheet, dialog.sheet[data-open] { transform: none; opacity: 0; transition: opacity 160ms var(--ease-out) !important; }
   dialog.sheet[data-open] { opacity: 1; }
 }
 
 @media print {
-  #top, #tabs, .noprint, #v-shoot, #v-weather, #v-setup, #v-check, .rangedock { display: none !important; }
+  #tabs, .noprint, .inputs, #v-shoot, #v-weather, #v-setup, #v-check { display: none !important; }
   #v-chart { display: block !important; }
   body { background: #fff; color: #000; }
   .card { border: none; padding: 0; }
@@ -419,17 +410,15 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 /* the chart drops its cm column on narrow phones; dial and focus matter more there */
 @media screen and (max-width: 430px) { .c-cm, .c-j { display: none; } #chartTable th, #chartTable td { padding-left: 4px; padding-right: 4px; } #chartTable td.big { font-size: 15px; } #chartTable .pct, #chartTable th .u { display: block; } }
 
-/* Target view */
-.tmode { margin: 0 0 6px !important; }
-.stepcard h2 { margin-bottom: 2px; }
-.shotsteps { list-style: none; counter-reset: st; margin: 6px 0 0; padding: 0; }
-.shotsteps li { counter-increment: st; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--hair); }
-.shotsteps li::before { content: counter(st); grid-row: 1 / span 2; width: 26px; height: 26px; border-radius: 50%; background: var(--tint); color: var(--ink); font-weight: 800; font-size: 14px; display: grid; place-items: center; }
-.shotsteps .st-t { grid-column: 2; font-size: 13px; font-weight: 700; color: var(--ink-2); }
-.shotsteps .st-v { grid-column: 2; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); line-height: 1.2; }
-.shotsteps .st-v small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; line-height: 1.35; margin-top: 2px; }
-.shotsteps .st-a { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 6px; }
-.shotsteps .st-a .btn { min-height: 44px; padding: 6px 14px; font-size: 15px; }
+/* Target view: the shot set up in the order it is done, then the picture */
+.seth { margin: 2px 2px 4px; }
+.setlist { margin: 0 0 14px; }
+.setlist > div { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 2px; }
+.setlist > div + div { border-top: 1px solid var(--hair); }
+.setlist dt { font-size: 14px; font-weight: 700; color: var(--ink-2); align-self: start; padding-top: 3px; }
+.setlist dd { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); line-height: 1.2; }
+.setlist dd small { display: block; font-size: 14px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; line-height: 1.35; margin-top: 2px; }
+.setlist .act { grid-column: 3; }
 #tPlate { margin-bottom: 12px; }
 
 /* quick sheets */

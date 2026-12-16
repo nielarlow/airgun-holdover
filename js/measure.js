@@ -16,7 +16,7 @@ export function openMeasure(o) {
   root.setAttribute('aria-label', 'Measure a group');
   document.body.appendChild(root);
   const st = {
-    step: 'setup', R: o.distance || 30, side: o.side || 160, held: o.heldMarks || 0, cal: o.calibre || 5.5,
+    step: 'setup', R: o.distance || 30, side: o.side || 160, held: o.heldMarks || 0, turret: o.turret || 0, cal: o.calibre || 5.5,
     photo: null, pix: null, corners: null, H: null, half: 0, mmpp: 0, rect: null,
     shots: [], sel: -1, zoom: 1, panX: 0, panY: 0
   };
@@ -37,8 +37,11 @@ export function openMeasure(o) {
         <label>Distance (m)<input id="mDist" type="text" inputmode="decimal" value="${st.R}"></label>
         <label>Marker square (mm)<input id="mSide" type="text" inputmode="decimal" value="${st.side}"></label>
       </div>
-      <label>Held (marks below centre at ${o.mag}×)<input id="mHeld" type="text" inputmode="decimal" value="${st.held}"></label>
-      <p class="sub">0 means the crosshair centre was on the bull. The square is 160 mm unless your print check bar was off.</p>
+      <div class="row2">
+        <label>Held (marks below centre at ${o.mag}×)<input id="mHeld" type="text" inputmode="decimal" value="${st.held}"></label>
+        <label>Turret (clicks up)<input id="mTurret" type="text" inputmode="text" value="${st.turret}"></label>
+      </div>
+      <p class="sub">Held 0 with the turret on 0 means the crosshair centre was on the bull from the zero. The square is 160 mm unless your print check bar was off.</p>
       <div class="btnrow"><label class="btn primary" style="margin:0">${icon('camera')}Take or choose the photo
         <input id="mFile" type="file" accept="image/*" hidden></label></div>
       <p class="sub" id="mErr" style="color:var(--pass)">${err}</p>
@@ -54,8 +57,8 @@ export function openMeasure(o) {
   }
   function readSetup() {
     const num = id => parseFloat(String(q(id)?.value || '').replace(',', '.'));
-    const R = num('#mDist'), s = num('#mSide'), h = num('#mHeld');
-    if (R > 0) st.R = R; if (s > 20 && s < 400) st.side = s; if (Number.isFinite(h)) st.held = h;
+    const R = num('#mDist'), s = num('#mSide'), h = num('#mHeld'), t = num('#mTurret');
+    if (R > 0) st.R = R; if (s > 20 && s < 400) st.side = s; if (Number.isFinite(h)) st.held = h; if (Number.isFinite(t)) st.turret = Math.round(t);
   }
 
   async function loadPhoto(file) {
@@ -357,7 +360,7 @@ export function openMeasure(o) {
       const gs = groupStats(st.shots);
       const msg = q('#mMsg');
       if (!gs || gs.n < 3) { msg.textContent = 'Tap at least 3 shots first.'; return; }
-      const g = { when: Date.now(), R: st.R, n: gs.n, esMm: gs.es, mrMm: gs.mr, sigmaMm: gs.sigma, sigmaMrad: gs.sigma / st.R, cxMm: gs.cx, cyMm: gs.cy, held: st.held };
+      const g = { when: Date.now(), R: st.R, n: gs.n, esMm: gs.es, mrMm: gs.mr, sigmaMm: gs.sigma, sigmaMrad: gs.sigma / st.R, cxMm: gs.cx, cyMm: gs.cy, held: st.held, turret: st.turret };
       if (act === 'save') { o.onSave && o.onSave(g); close(); }
       else { o.onTrue && o.onTrue(g); close(); }
     }

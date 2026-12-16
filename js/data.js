@@ -92,6 +92,7 @@ export const DEFAULT_PROFILE = {
   sfUnit: 'yd',        // the Airmax side-focus wheel is printed in yards
   sfMarks: '',         // the user's own wheel marks, 'metres = reading' per line
   zeroM: 20,
+  turret: 0,           // elevation turret, clicks up from the zero (negative = down)
   v0: 275,
   projectileId: 'jsb-ej-1589',
   quarryId: 'rabbit',

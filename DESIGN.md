@@ -32,7 +32,7 @@ typography:
     letterSpacing: "-0.025em"
   numeral:
     fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
-    fontSize: "36px"
+    fontSize: "33px"
     fontWeight: 800
     lineHeight: 1
     letterSpacing: "-0.02em"
@@ -43,12 +43,36 @@ typography:
     fontWeight: 750
     lineHeight: 1.2
     letterSpacing: "-0.01em"
+  fine:
+    fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "18px"
+    fontWeight: 700
+    lineHeight: 1.2
+    fontFeature: "tnum, lnum"
+  value:
+    fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "19px"
+    fontWeight: 800
+    lineHeight: 1.2
+    letterSpacing: "-0.01em"
+    fontFeature: "tnum, lnum"
   body:
     fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "17px"
     fontWeight: 400
     lineHeight: 1.45
     fontFeature: "tnum, lnum"
+  hold:
+    fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.25
+    fontFeature: "tnum, lnum"
+  control:
+    fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "15px"
+    fontWeight: 700
+    lineHeight: 1.2
   label:
     fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
     fontSize: "14px"
@@ -59,9 +83,20 @@ typography:
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.2
+  micro:
+    fontFamily: "Libre Franklin, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
+    lineHeight: 1.2
 rounded:
+  grab: "3px"
+  tag: "8px"
+  inner: "9px"
+  chip: "10px"
   sm: "12px"
+  key: "14px"
   md: "16px"
+  frame: "18px"
   plate: "22px"
   pill: "999px"
 spacing:
@@ -118,8 +153,32 @@ components:
     backgroundColor: "{colors.forest}"
     textColor: "{colors.ivory}"
     typography: "{typography.numeral}"
-    rounded: "14px"
+    rounded: "{rounded.sm}"
     height: "50px"
+  stepper:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    width: "48px"
+    height: "50px"
+  dial-value:
+    backgroundColor: "{colors.tint}"
+    textColor: "{colors.ink}"
+    typography: "{typography.value}"
+    rounded: "{rounded.sm}"
+    height: "46px"
+  dial-value-set:
+    backgroundColor: "{colors.sand}"
+    textColor: "{colors.ink}"
+  quick-distance:
+    backgroundColor: "{colors.paper-raised}"
+    textColor: "{colors.ink}"
+    typography: "{typography.control}"
+    rounded: "{rounded.chip}"
+    height: "40px"
+  quick-distance-selected:
+    backgroundColor: "{colors.forest}"
+    textColor: "{colors.ivory}"
   card:
     backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.ink}"
@@ -141,7 +200,7 @@ components:
 
 Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.
 
-It is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large: one heavy answer at the top, the plate in the middle, the range control docked under the thumb. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, brick only for Pass.
+It is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for a turret that is dialled, brick only for Pass.
 
 The world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.
 
@@ -150,7 +209,7 @@ The world refuses the category defaults of a hunting app: no dark tactical HUD, 
 - True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals.
 - One workhorse grotesque (Libre Franklin) with tabular, lining figures for every measurement.
 - Flat, tonal layering; one soft shadow for things that slide over the page.
-- Phone-first: the whole answer, the plate and the range control fit a 360 x 720 screen.
+- Top to bottom: inputs first, the answer straight under them, the plate last; nothing docked over the content but the tab bar, all inside a 360 x 720 screen.
 - Forest night: the same palette inverted for low light, sand becoming the accent.
 
 ## Colors
@@ -193,11 +252,16 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 
 ### Hierarchy
 - **Display** (800, clamp(38px, 11.6vw, 46px), 1.02): the named aim point ("2nd dot"); long names drop to clamp(30px, 8.6vw, 34px).
-- **Numeral** (800, 36px, 1): the range in the docked range panel.
+- **Numeral** (800, 33px, 1): the range in the Shot Inputs; 31px on phones under 370px. Sheets show their big value at 40 to 46px in the same weight.
 - **Headline** (750, 20px, 1.2): card and sheet titles.
-- **Body** (400, 17px, 1.45): running text; the hold line is 16px and the dial and side-focus line 15px.
+- **Value** (800, 19px, 1.2): dial values, side-focus marks, the Set-up List values and the fine offset under the aim point; dial values longer than six characters drop to 16px.
+- **Body** (400, 17px, 1.45): running text and fields.
+- **Hold** (400, 16px, 1.25): the hold line and the turret line under the aim point.
+- **Control** (700, 15px): button labels, quick distances, the profile and air rows.
 - **Label** (700, 14px): chips, segmented controls, field labels (600).
-- **Caption** (400 to 800, 12 to 13px): plate corner labels, pill sub-lines, tab labels. Never smaller than 12px.
+- **Fine** (700 to 750, 18px): the fine offset under a long aim-point name, the wind clock's centre, the measured group's figures.
+- **Caption** (400 to 800, 13px): plate corner labels, dial captions, the range source line.
+- **Micro** (600 to 700, 12px): pill sub-lines and tab labels. Nothing is smaller than 12px.
 
 ### Named Rules
 **The One Face Rule.** Libre Franklin carries everything, from the 46 px aim point to the 12 px plate captions. Hierarchy comes from weight (400 to 800) and size, never from a second family.
@@ -206,7 +270,11 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 
 ## Layout
 
-Phone-first, one column, content at most 640px wide with a 14px gutter. Two shooting views share one docked range panel: Hunt, for instant answers in the field, and Target, a calmer scrolling page for paper at known distances. Hunt is a fixed first-viewport composition: a slim top bar (profile left, magnification stepper right), the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the answer (aim point with the verdict pill beside it, the hold line, the dial and side-focus line), then the plate. The range panel and the five-tab bar (Hunt, Target, Chart, Weather, Setup) are fixed to the bottom; on Hunt the panel's second row is three quick-adjust tiles, on Target it is eight quick distances. The scope circle is sized to the viewport height (100svh minus 462px, between 220 and 360px), so the whole plate shows above the range panel on his OPPO's 360 x 720 app area. Other tabs stack cards with 12px between them; forms use two- or three-column grids whose fields align at the bottom. On narrow phones the chart drops its centimetre and energy columns.
+Phone-first, one column, content at most 640px wide with a 14px gutter. Only the five-tab bar (Hunt, Target, Chart, Weather, Setup) is fixed to the screen; everything else scrolls in one stack that reads once from the top, in the order a shot is set up, so the eye never jumps between a header, a footer and pop-ups.
+
+Hunt, for instant answers in the field, is a fixed first-viewport composition: the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the Shot Inputs (range with side focus, power with turret, wind with slope), the answer (aim point with the verdict pill beside it, the hold line, the turret line), then the plate. Energy, speed, holds at other powers, warnings and the profile and air rows follow below the fold. Target, a calmer page for paper at known distances, opens with the target faces, the same Shot Inputs plus eight quick distances, the Set-up List and the target face on the reticle, then the cards for measuring groups, truing, checking the reticle and the scope height. Chart opens with its dial pairs above the table; Weather opens with the conditions line, then the weather card and the wind forecast; Setup runs profile, rifle, pellet, scope, shot check, animals, display and back up.
+
+The scope circle on Hunt is sized to the viewport height (100svh minus 493px, between 210 and 360px), so the whole plate shows above the tab bar on his OPPO's 360 x 720 app area, and the answer row keeps a 66px minimum so the plate does not jump when a fine offset appears. Other tabs stack cards with 12px between them; forms use two- or three-column grids whose fields align at the bottom. On narrow phones the chart drops its centimetre and energy columns.
 
 ## Elevation & Depth
 
@@ -220,7 +288,7 @@ Flat and tonal. Depth comes from paper layers (ivory ground, raised paper, linen
 
 ## Shapes
 
-Soft, consistent corners: 12px for controls, 16px for cards, 22px for the plate and the top of sheets, full pills for the verdict. The scope is the one true circle in the system, with a thick dark field-stop ring; the zoom button and the magnifier loupe are the only other circles. Animals are organic silhouettes, never assembled from primitives.
+Soft, consistent corners: 12px for controls, 16px for cards, 22px for the plate and the top of sheets, full pills for the verdict. Nested corners stay concentric (outer radius minus the padding between): 9px for a segment inside a 12px track, 18px for the plate's printed frame 5px inside its 22px edge. Smaller pieces step down on the same scale: 14px keypad keys, 10px quick distances and the active tab's icon pill, 8px power tags and the focus ring, 3px for the sheet's grab handle. The scope is the one true circle in the system, with a thick dark field-stop ring; the zoom button and the magnifier loupe are the only other circles. Animals are organic silhouettes, never assembled from primitives.
 
 ## Components
 
@@ -232,7 +300,7 @@ Soft, consistent corners: 12px for controls, 16px for cards, 22px for the plate 
 
 ### Chips
 - **Species index:** raised paper, 44px tall, a 34 x 22px silhouette thumb and a one-line 14px name; selected chips turn forest with ivory text and thumb.
-- **Quick distances:** eight equal chips in the range panel; the current one is forest.
+- **Quick distances:** eight equal 40px chips under the range on Target; the current one is forest.
 
 ### Cards / Containers
 - **Corner Style:** 16px.
@@ -248,34 +316,43 @@ Soft, consistent corners: 12px for controls, 16px for cards, 22px for the plate 
 - Five tabs fixed to the bottom with 22px Phosphor icons and 12px labels; the active tab gets ink text and a deep-linen pill behind its icon. The Android back button steps back through tabs.
 
 ### The Plate (signature)
-The scope view mounted on sand: the AMX reticle drawn from Hawke's geometry (posts in reticle ink, illuminated centre lines and dots in red), the animal silhouette at true size, its kill zone in sand with a forest ring, the shot spread as a dashed sage ellipse, and corner labels for the zone, the spread share, zoom and a live scale bar. Small kill zones zoom the centre to 2.5x automatically, labelled "Centre x2.5". The overlay glides 180ms to a new hold.
+The scope view mounted on sand: the AMX reticle drawn from Hawke's geometry (posts in reticle ink, illuminated centre lines and dots in red), the animal silhouette at true size, its kill zone in sand with a forest ring, the shot spread as a dashed sage ellipse, and corner labels for the zone, the spread share, zoom and a live scale bar. Small kill zones zoom the centre automatically until the zone reads at about 24px, and the round zoom button in the bottom-left corner shows the factor. The aim is the hold left after the turret, so a dialled turret moves the animal back towards the centre. The overlay glides 180ms to a new hold.
 
-### Quick-Adjust Tiles
-Three equal tiles under the range on Hunt: Side focus, Wind and Slope, each an icon, a 12px label and a 15px value, 44px tall on the background paper. A tap opens a bottom sheet that changes the value at once (steppers, presets, a wind clock, a keypad that teaches the side-focus wheel).
+### Shot Inputs
+The one input block at the top of Hunt, Target and Chart, read in the order a shot is set up. Row one: a 48px minus stepper, the range value (forest, a 13px source line, "Range" or "By size", over the 33px number), a plus stepper, and the side-focus tile showing the wheel mark for that distance. Rows two and three are dial pairs, power beside turret and wind beside slope: each dial is a 42px stepper either side of a linen value with a 13px caption over a 19px value; the wind caption carries a small arrow turned to the clock direction. A tap on a value opens its sheet; the steppers change it at once. A turret off zero turns its value sand, so a dialled elevation cannot be forgotten. Target adds a row of eight quick distances; Chart shows only the dial pairs.
 
-### Shot Steps (Target)
-A numbered list on a card: power, side focus, elevation, wind, shoot. Each row has a linen number disc, a 13px label, a 19px value with a 14px explanation, and its adjust control on the right.
+### Turret Line
+Under the hold line on Hunt, the other way to make the shot: "Or dial 6 up" with a Dialled button that sets the turret in one tap; once dialled, "Turret right for 45 m" with Back to zero; at a dead-on hold, "Nothing to dial". Every hold, the chart, the reticle plate and truing count from where the turret is.
+
+### Set-up List (Target)
+A definition list under the inputs, in the order the shot is set up: Turret, Aim, Wind, Group. Each row has a 14px label, a 19px value with a 14px explanation, and its action on the right (Dialled, Back to zero); dividers sit only between rows.
+
+### Context Rows
+Under the details on Hunt, two full-width rows show the profile and the air the answer was worked out for; a tap goes to Setup or Weather. They replace the old top bar, so the answer still says what it assumed.
 
 ### Verdict Pill
 Take it in forest, Pass in brick, with the share of shots inside and, on a Pass, the distance it becomes fine ("OK to 12 m"). It rises 200ms into view only when the verdict changes.
 
 ### Bottom Sheets
-Keypad, magnification, field guide, range by size and profiles slide up over 280ms on cubic-bezier(0.32, 0.72, 0, 1) and leave in 200ms, over a forest-tinted backdrop.
+Keypad, power, turret (steppers, presets, Dialled for this distance, Back to zero), wind (clock, speed, unit), slope, field guide, range by size and profiles slide up over 280ms on cubic-bezier(0.32, 0.72, 0, 1) and leave in 200ms, over a forest-tinted backdrop.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill in the first glance, above the plate.
-- **Do** size the plate to the viewport height so the whole circle shows above the docked range panel on a 360 x 720 phone.
+- **Do** order every view as the shot is set up: animal, distance and side focus, power and turret, wind and slope, then the answer, then the plate.
+- **Do** keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill straight under the inputs, above the plate.
+- **Do** size the plate to the viewport height so the whole circle shows above the tab bar on a 360 x 720 phone, and keep the answer row at a fixed minimum height so the plate never jumps.
+- **Do** count every hold, the chart and truing from where the turret is, show a turret off zero in sand, and offer the one-tap Dialled and Back to zero.
 - **Do** label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).
 - **Do** give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.
-- **Do** keep touch targets at 44 px or more for anything used in the field (chips, toggles, steppers, keypad keys).
+- **Do** keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).
 - **Do** write the hold as the reticle feature first ("2nd dot", "1½ bar") and the offset second ("0.2 higher").
 
 ### Don't:
+- **Don't** scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.
 - **Don't** use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.
 - **Don't** use red for anything but Pass, and don't fill warnings with the Pass wash.
 - **Don't** use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.
 - **Don't** draw animals from stacked geometric primitives; use the silhouettes or a single organic outline.
 - **Don't** let the plate's labels or the scale bar run over the scope ring; keep them inside the mount's corners.
-- **Don't** add slow, bouncy or decorative motion; nothing on the Shoot tab moves except in answer to the hunter's input.
+- **Don't** add slow, bouncy or decorative motion; nothing on the Hunt view moves except in answer to the hunter's input.

@@ -1,15 +1,15 @@
 import * as B from './ballistics.js';
 import { SCOPES, PROJECTILES, DEFAULT_PROFILE, CHART_DEFAULT } from './data.js';
-import { ReticleView, describeVertical, describeHorizontal } from './reticle.js';
+import { ReticleView, describeVertical } from './reticle.js';
 import { ANIMALS, GROUPS, ENERGY_SOURCES, animalGeometry, silhouetteThumb, creditsList } from './animals.js';
 import { hitProbability, ellipseK, spreadAt, verdict, rangeFromSize } from './shotcheck.js';
 import { pooledSigma } from './groupmath.js';
 import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
-import { dialClicks, focusSetting, parseFocusMarks } from './scopeset.js';
+import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret } from './scopeset.js';
 import { FACES, faceGeometry, faceThumb } from './targets.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -17,6 +17,7 @@ const $ = id => document.getElementById(id);
 const num = v => { const n = parseFloat(String(v ?? '').trim().replace(',', '.').replace('−', '-')); return Number.isFinite(n) ? n : NaN; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fx = (n, d = 1) => Number.isFinite(n) ? (Math.abs(n) < 0.5 * 10 ** -d ? (0).toFixed(d) : n.toFixed(d)) : '-';
+const cap1 = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clone = o => JSON.parse(JSON.stringify(o));
 const DEFAULT_SIGMA = 0.28; // mrad, about a 2.5 cm five-shot group at 30 m: an estimate until groups are measured
@@ -29,7 +30,7 @@ function defaultState() {
     cond: { tC: 20, rh: 40, pMode: 'alt', pPa: 101325, seaPa: 101325, altM: 0, source: 'manual', fetchedAt: null,
             windSpeed: 0, windClock: 3, angleDeg: 0, slopeDir: 1, wx: null, shootDir: null },
     range: 30, rangeSource: 'rf', chart: { ...CHART_DEFAULT }, units: { v: 'ms', e: 'J', wind: 'ms' },
-    theme: 'auto', tvMode: 'v', zoomPref: null, tface: 'holdover', aimMode: 'dial', tZoomPref: null,
+    theme: 'auto', tvMode: 'v', zoomPref: null, tface: 'holdover', tZoomPref: null,
     target: { animalId: 'laughing-dove', zone: 'head', pose: 'side' },
     animalOverrides: {},
     shotCheck: { threshold: 0.8, windSd: 1.0, rangeSd: 0.5, speedSd: 4, sigmaMrad: null, minNoneFtlb: 10 },
@@ -41,11 +42,13 @@ function migrate(s) {
   const out = { ...d, ...s, cond: { ...d.cond, ...(s.cond || {}) }, chart: { ...d.chart, ...(s.chart || {}) }, units: { ...d.units, ...(s.units || {}) },
     target: { ...d.target, ...(s.target || {}) }, shotCheck: { ...d.shotCheck, ...(s.shotCheck || {}) }, animalOverrides: { ...(s.animalOverrides || {}) } };
   if (!Array.isArray(out.profiles) || !out.profiles.length) { out.profiles = d.profiles; out.activeId = d.activeId; }
-  out.profiles = out.profiles.map(p => ({ ...clone(DEFAULT_PROFILE), ...p, subtension: p.subtension || {}, groups: Array.isArray(p.groups) ? p.groups : [] }));
+  out.profiles = out.profiles.map(p => ({ ...clone(DEFAULT_PROFILE), ...p, subtension: p.subtension || {}, groups: Array.isArray(p.groups) ? p.groups : [],
+    turret: Number.isFinite(p.turret) ? Math.round(p.turret) : 0 }));
   if (!Array.isArray(out.myProjectiles)) out.myProjectiles = [];
   if (!out.profiles.find(p => p.id === out.activeId)) out.activeId = out.profiles[0].id;
   if (out.theme === 'night') out.theme = 'dark';
   if (out.target.animalId && out.target.animalId !== 'none' && !ANIMALS.find(a => a.id === out.target.animalId)) out.target.animalId = d.target.animalId;
+  delete out.aimMode; // v2.1's dial-or-hold switch: the turret control replaces it
   out.v = 2;
   return out;
 }
@@ -67,6 +70,12 @@ function scopeOf(p) {
 }
 const focusOf = (p, R) => focusSetting(R, { unit: p.sfUnit, marks: p.sfMarks });
 function mpm(p, mag) { const meas = p.subtension && num(p.subtension[String(mag)]); return B.mradPerMark(scopeOf(p), mag, Number.isFinite(meas) ? meas : null); }
+// The elevation turret: clicks up from the zero. Every hold counts from where it is set.
+const turretOf = p => Number.isFinite(p.turret) ? Math.round(p.turret) : 0;
+const turretMrad = p => turretOf(p) * scopeOf(p).clickMrad;
+const heldAfter = (p, row) => holdAfterTurret(row.holdMrad, turretOf(p), scopeOf(p).clickMrad, row.range);
+const clicksFor = (p, row) => dialClicks(row.holdMrad, 0, scopeOf(p).clickMrad).up;
+const marksWord = x => Math.abs(x) > 0.95 && Math.abs(x) < 1.05 ? 'mark' : 'marks';
 
 // animals with the user's edits applied
 function animalById(id) {
@@ -214,11 +223,74 @@ async function doInstall() {
   installEvt = null; renderInstallBar();
 }
 
-// ---------------- header ----------------
-function renderHeader() {
-  const p = P();
-  $('profileName').textContent = p.name || 'Profile';
-  $('magVal').textContent = fx(p.mag, p.mag % 1 ? 1 : 0);
+// ---------------- the shot inputs ----------------
+// One stack, read top to bottom, the same on Hunt, Target and the chart: the distance (with the side
+// focus it needs beside it), then the power and the turret, then the wind and the slope.
+// Each value has − and + for small changes and opens a sheet for big ones.
+const DIALS = {
+  mag: { less: 'Lower the power', more: 'Raise the power', open: 'Choose the power' },
+  turret: { less: 'Turret one click down', more: 'Turret one click up', open: 'Set the turret' },
+  wind: { less: 'Less wind', more: 'More wind', open: 'Wind speed and direction' },
+  slope: { less: 'Less slope', more: 'More slope', open: 'Uphill or downhill' }
+};
+const QUICK = [10, 15, 20, 25, 30, 40, 50, 60];
+const WIND_UNITS = { ms: { k: 1, step: 0.5, pre: [0, 1, 2, 3, 4, 5, 6, 8], label: 'm/s' }, kmh: { k: 3.6, step: 1, pre: [0, 5, 10, 15, 20, 25, 30], label: 'km/h' }, mph: { k: 2.23694, step: 1, pre: [0, 2, 4, 6, 8, 10, 15], label: 'mph' } };
+function dialHTML(id) {
+  const d = DIALS[id];
+  return `<div class="dial" data-dial="${id}">` +
+    `<button type="button" class="dstep" data-dstep="-1" aria-label="${d.less}">${icon('minus')}</button>` +
+    `<button type="button" class="dval" data-dopen="${id}" aria-label="${d.open}"><span class="dcap"></span><b class="dnum"></b></button>` +
+    `<button type="button" class="dstep" data-dstep="1" aria-label="${d.more}">${icon('plus')}</button></div>`;
+}
+function buildInputs() {
+  document.querySelectorAll('.inputs[data-kind]').forEach(box => {
+    const kind = box.dataset.kind;
+    let h = '';
+    if (kind !== 'chart') {
+      h += `<div class="rangerow">` +
+        `<button class="step" type="button" data-rstep="-1" aria-label="One metre less">${icon('minus')}</button>` +
+        `<button class="rangeval" type="button" data-ropen aria-label="Type the distance"><em class="rsrc">Range</em><span class="rv"><b class="rnum"></b><span>m</span></span></button>` +
+        `<button class="step" type="button" data-rstep="1" aria-label="One metre more">${icon('plus')}</button>` +
+        `<button class="sftile" type="button" data-act="focus"><span class="dcap">${icon('eye')}Side focus</span><b class="sfval"></b></button></div>`;
+      if (kind === 'target') h += `<div class="quick" role="group" aria-label="Known distances">${QUICK.map(r => `<button type="button" data-r="${r}" aria-label="${r} metres">${r}</button>`).join('')}</div>`;
+    }
+    h += `<div class="dialpair">${dialHTML('mag')}${dialHTML('turret')}</div><div class="dialpair">${dialHTML('wind')}${dialHTML('slope')}</div>`;
+    box.innerHTML = h;
+  });
+}
+function updateInputs() {
+  const p = P(), c = S.cond, t = turretOf(p), R = S.range, sf = focusOf(p, R);
+  const r0 = fx(R, R % 1 ? 1 : 0);
+  document.querySelectorAll('.rnum').forEach(e => { e.textContent = r0; });
+  document.querySelectorAll('.rsrc').forEach(e => { e.textContent = S.rangeSource === 'size' ? 'By size' : 'Range'; });
+  document.querySelectorAll('.sfval').forEach(e => { e.textContent = sf.main; });
+  document.querySelectorAll('.sftile').forEach(e => e.setAttribute('aria-label', `Side focus ${sf.main}${sf.calibrated ? ', from your wheel marks' : ''}. Teach it your wheel`));
+  document.querySelectorAll('.inputs .quick [data-r]').forEach(b => b.classList.toggle('on', Math.abs(R - num(b.dataset.r)) < 0.01));
+  const set = (id, capHTML, valHTML, on, label) => document.querySelectorAll(`.dial[data-dial="${id}"]`).forEach(d => {
+    const n = d.querySelector('.dnum');
+    d.querySelector('.dcap').innerHTML = capHTML; n.innerHTML = valHTML; d.classList.toggle('set', !!on);
+    n.classList.toggle('long', n.textContent.length > 6);
+    d.querySelector('.dval').setAttribute('aria-label', label);
+  });
+  const mg = fx(p.mag, p.mag % 1 ? 1 : 0);
+  set('mag', 'Power', `${mg}×`, false, `Power ${mg} times. Choose the power`);
+  set('turret', 'Turret', turretText(t), t !== 0, `Turret ${t === 0 ? 'on zero' : turretText(t)}. Set the turret`);
+  const ws = c.windSpeed || 0, u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms, cl = c.windClock % 12;
+  const wv = fx(ws * u.k, u.step < 1 ? 1 : 0);
+  set('wind', ws > 0 ? `Wind<i class="windarrow" style="transform:rotate(${cl * 30 + 180}deg)">${icon('arrow-up')}</i>` : 'Wind',
+    ws > 0 ? `${wv}<small>${u.label}</small>` : 'none', false, ws > 0 ? `Wind ${wv} ${u.label} from ${clockName(cl)}. Change the wind` : 'No wind. Set the wind');
+  const ang = c.angleDeg || 0, lvl = Math.abs(ang) < 0.5;
+  set('slope', lvl ? 'Slope' : ang > 0 ? 'Uphill' : 'Downhill', lvl ? 'level' : `${fx(Math.abs(ang), 0)}°`, false,
+    lvl ? 'Level. Set uphill or downhill' : `${ang > 0 ? 'Uphill' : 'Downhill'} ${fx(Math.abs(ang), 0)} degrees. Change the slope`);
+}
+function dialStep(id, d) {
+  if (id === 'mag') stepMag(d);
+  else if (id === 'turret') setTurret(turretOf(P()) + d);
+  else if (id === 'wind') windStep(d);
+  else if (id === 'slope') slopeSet((S.cond.slopeDir || 1) * Math.max(0, Math.abs(S.cond.angleDeg || 0) + d));
+}
+function openDial(id) {
+  if (id === 'mag') openMagSheet(); else if (id === 'turret') renderTurretSheet(); else if (id === 'wind') renderWindSheet(); else if (id === 'slope') renderSlopeSheet();
 }
 function magList(p) { const sc = scopeOf(p); const out = []; for (let m = sc.min; m <= sc.max + 1e-9; m += 1) out.push(m); return out; }
 function stepMag(dir) {
@@ -226,8 +298,13 @@ function stepMag(dir) {
   p.mag = Math.max(sc.min, Math.min(sc.max, Math.round(p.mag) + dir));
   save(); render();
 }
+function setTurret(t) {
+  P().turret = Math.max(-300, Math.min(300, Math.round(t)));
+  save(); render();
+  if (sheetKind === 'turret') renderTurretSheet();
+}
 
-// ---------------- shoot ----------------
+// ---------------- hunt ----------------
 let reticle = null;
 let lastVerdictKey = '';
 let lastZoom = false;
@@ -267,35 +344,41 @@ function windDisp(ms) {
   if (u === 'mph') return `${fx(ms * 2.23694, 0)} mph`;
   return `${fx(ms, 1)} m/s`;
 }
-function renderQuick() {
-  const q = [10, 15, 20, 25, 30, 40, 50, 60];
-  $('quick').innerHTML = q.map(r => `<button type="button" data-r="${r}" class="${Math.abs(S.range - r) < 0.01 ? 'on' : ''}" aria-label="${r} metres">${r}</button>`).join('');
-}
 // the longest round length that still fits the plate corner (60 px)
 function niceBar(pxPerCm) {
   let best = 1;
   for (const L of [1, 2, 5, 10, 20, 50, 100]) if (L * pxPerCm <= 60) best = L;
   return best;
 }
+// The turret line under the hold: what to dial for a centre hold, and a tap to say it is done.
+function turretLine(p, row, dead) {
+  const t = turretOf(p), need = clicksFor(p, row), R = row.range;
+  if (need === t || dead) {
+    return t === 0 ? `<span class="dialtxt">Nothing to dial at ${fx(R, 0)} m</span>`
+      : `<span class="dialtxt">Turret right for ${fx(R, 0)} m</span><button class="btn mini" type="button" data-tset="0">Back to zero</button>`;
+  }
+  const move = turretMove(t, need);
+  const txt = need === 0 ? `Or turn the turret <b>back to zero</b>` : t === 0 ? `Or dial <b>${turretText(need)}</b>` : `Or <b>${move}</b>`;
+  return `<span class="dialtxt">${txt}</span><button class="btn mini" type="button" data-tset="${need}" aria-label="Done: the turret is on ${need === 0 ? 'zero' : turretText(need)}">${icon('check')}${need === 0 ? 'Done' : 'Dialled'}</button>`;
+}
 
 function renderShoot() {
-  renderHeader();
   renderToggles();
   if (!reticle) reticle = new ReticleView($('reticleBox'));
   const ans = $('answer'), det = $('details');
   const p = P();
   const prob = setupProblem(p) || condProblem();
-  if (prob) { ans.innerHTML = `<div class="holdline">${esc(prob)}</div>`; det.innerHTML = ''; return; }
+  if (prob) { ans.innerHTML = `<div class="holdline">${esc(prob)}</div>`; det.innerHTML = contextRows(p); return; }
   const R = S.range;
   let sc;
   const a = curAnimal(), zone = S.target.zone;
-  try { sc = shotRows(p, [R], a, zone)[0]; } catch (e) { ans.innerHTML = `<div class="holdline">${esc(e.message)}</div>`; return; }
-  if (!sc || !sc.reached) { ans.innerHTML = `<div class="holdline">The pellet does not reach ${fx(R, 0)} m.</div>`; det.innerHTML = ''; return; }
+  try { sc = shotRows(p, [R], a, zone)[0]; } catch (e) { ans.innerHTML = `<div class="holdline">${esc(e.message)}</div>`; det.innerHTML = contextRows(p); return; }
+  if (!sc || !sc.reached) { ans.innerHTML = `<div class="holdline">The pellet does not reach ${fx(R, 0)} m.</div>`; det.innerHTML = contextRows(p); return; }
   const row = sc.row;
-  const scope = scopeOf(p);
   const m = mpm(p, p.mag);
-  const vMarks = row.holdMrad / m;     // + : target sits below centre (hold over)
-  const hMarks = row.windMrad / m;     // + : hold right, the target sits LEFT of centre
+  const held = heldAfter(p, row);       // what is left to hold after the turret
+  const vMarks = held.mrad / m;         // + : target sits below centre (hold over)
+  const hMarks = row.windMrad / m;      // + : hold right, the target sits LEFT of centre
   const dv = describeVertical(vMarks);
   const off = Math.abs(vMarks) > 10.2;
   const v = a ? verdict({ p: sc.p, threshold: S.shotCheck.threshold, energyJ: row.energyJ, minJ: sc.minJ, offReticle: off })
@@ -313,16 +396,14 @@ function renderShoot() {
     : R > span.last ? `OK to ${span.last} m` : R < span.first ? `OK from ${span.first} m` : '';
   const vp = a ? `<div class="verdict ${v.ok ? 'take' : 'pass'}${animate ? ' verdict-enter' : ''}" role="status">${v.ok ? 'Take it' : 'Pass'}<small>${why}</small>${fix ? `<small>${fix}</small>` : ''}</div>`
     : `<div class="verdict none">No animal<small>aim ring</small></div>`;
-  const plural = x => Math.abs(x) > 0.95 && Math.abs(x) < 1.05 ? 'mark' : 'marks';
-  const windy = Math.abs(row.driftCm) >= 0.05;
-  const elev = Math.abs(vMarks) < 0.15 ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${windy ? '' : plural(vMarks) + ' '}${vMarks > 0 ? 'over' : 'under'}</b>`;
-  const hl = !windy ? elev + (Math.abs(row.holdCm) < 0.05 ? '' : `, ${fx(Math.abs(row.holdCm), 1)} cm ${row.holdCm > 0 ? 'high' : 'low'}`)
-    : elev + (Math.abs(row.holdCm) < 0.05 || Math.abs(vMarks) < 0.15 ? '' : ` (${fx(Math.abs(row.holdCm), 1)} cm)`) +
+  const windy = Math.abs(row.driftCm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
+  const elev = dead ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${windy ? '' : marksWord(vMarks) + ' '}${vMarks > 0 ? 'over' : 'under'}</b>`;
+  const hl = !windy ? elev + (dead ? '' : `, ${fx(Math.abs(held.cm), 1)} cm ${held.cm > 0 ? 'high' : 'low'}`)
+    : elev + (dead ? '' : ` (${fx(Math.abs(held.cm), 1)} cm)`) +
       `, <b>${fx(Math.abs(hMarks), 1)} ${hMarks > 0 ? 'right' : 'left'}</b> (${fx(Math.abs(row.driftCm), 1)} cm)`;
-  const dial = dialClicks(row.holdMrad, row.windMrad, scope.clickMrad), sf = focusOf(p, R);
   ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
     `<div class="holdline">${hl}</div>` +
-    `<div class="dialrow"><span>${dial.text ? `Or dial <b>${dial.text}</b> clicks` : 'Nothing to dial'}</span></div>`;
+    `<div class="dialline">${turretLine(p, row, dead)}</div>`;
 
   // the plate
   const k = 10 / (R * m); // reticle marks per cm at this range and power
@@ -342,7 +423,6 @@ function renderShoot() {
   zb.setAttribute('aria-label', zoom ? `Zoomed ${fx(factor, 1)} times on the centre; show the whole reticle` : 'Zoom in on the centre');
   zb.innerHTML = zoom ? `<span>×${factor % 1 ? fx(factor, 1) : factor}</span>` : icon('magnifying-glass-plus');
   zb.hidden = !zoom && aimMax + 1.6 >= FULL * 0.8;
-  $('zoomTag').hidden = true;
   let animal = null, spread = null;
   if (a) {
     const geo = animalGeometry(a, S.target.pose);
@@ -358,32 +438,31 @@ function renderShoot() {
   $('plScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
   $('plScale').setAttribute('aria-label', `Scale bar: ${L} centimetres at ${fx(R, 0)} m`);
 
-  // details
-  const clicksUp = row.holdMrad / scope.clickMrad, clicksR = row.windMrad / scope.clickMrad;
+  // details, then what the answer rests on
+  const scope = scopeOf(p), sf = focusOf(p, R), t = turretOf(p);
   let html = `<dl class="facts">` +
     `<div><dt>Energy at target</dt><dd>${eStr(row.energyJ)} <small>${eAlt(row.energyJ)}</small></dd></div>` +
     `<div><dt>Speed at target</dt><dd>${vStr(row.v)} <small>${fx(row.tof * 1000, 0)} ms</small></dd></div>` +
-    `<div><dt>Side focus${sf.calibrated ? ', your marks' : ''}</dt><dd>${esc(sf.main)} <small>${sf.calibrated ? `for ${fx(R, 0)} m` : sf.unit === 'yd' ? `${fx(R, 0)} m` : `${fx(R / 0.9144, 0)} yd`}${sf.closest ? ', its closest' : ''}</small></dd></div>` +
     `<div><dt>1 m/s wind error moves it</dt><dd>${fx(sc.driftPer1, 1)} <small>cm here</small></dd></div>` +
-    `<div class="wide"><dt>Dial instead of holding, ${scope.clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA'} clicks from your ${fx(p.zeroM, 0)} m zero</dt><dd>${dial.text || 'nothing to dial'}</dd></div>` +
+    `<div><dt>Hold from the zero</dt><dd>${fx(Math.abs(row.holdMrad), 2)} <small>mrad ${row.holdMrad >= 0 ? 'up' : 'down'}, ${Math.abs(clicksFor(p, row))} clicks</small></dd></div>` +
     `</dl>` +
-    (sf.calibrated ? '' : `<p class="sub factnote">Side-focus marks are a guide. Turn until the target is sharp and the reticle stays put on it when you move your head; note where that is on the wheel in Setup, Scope.</p>`);
+    (sf.calibrated ? '' : `<p class="sub factnote">Side focus ${esc(sf.main)} is the wheel's printed mark. Tap Side focus and save what your wheel reads when the reticle stays put on the target; after two or three distances it is exact.</p>`);
   if (!scope.ffp && scope.min !== scope.max) {
     const mags = [...new Set([scope.min, 8, 10, 12, 16, 20, scope.max].filter(x => x >= scope.min && x <= scope.max))].sort((x, y) => x - y);
-    html += `<div class="powers">Hold at other powers: ${mags.map(mg => `<span class="${Math.abs(mg - p.mag) < 0.01 ? 'cur' : ''}">${mg}× ${fx(row.holdMrad / mpm(p, mg), 1).replace('-', '−')}</span>`).join('')}</div>`;
+    html += `<div class="powers">Hold at other powers${t ? ` (turret ${turretText(t)})` : ''}: ${mags.map(mg => `<span class="${Math.abs(mg - p.mag) < 0.01 ? 'cur' : ''}">${mg}× ${fx(held.mrad / mpm(p, mg), 1).replace('-', '−')}</span>`).join('')}</div>`;
   }
   if (a && !v.ok) {
-    const why = v.reason === 'Too little energy' ? `only ${eStr(row.energyJ)} here, and a ${esc(a.name.toLowerCase())} needs ${eStr(sc.minJ)}`
+    const why2 = v.reason === 'Too little energy' ? `only ${eStr(row.energyJ)} here, and a ${esc(a.name.toLowerCase())} needs ${eStr(sc.minJ)}`
       : v.reason === 'Hold is off the reticle' ? 'the hold is off the reticle; lower the power or dial'
       : `only ${Math.round(sc.p * 100)} % of shots would land in the ${fx(zone === 'heart' ? a.heart : a.head, 1)} cm ${zone === 'heart' ? 'heart-lung zone' : 'head zone'}; you set ${Math.round(S.shotCheck.threshold * 100)} %`;
     const lim = takeItLimit(p, a, zone);
-    html += `<div class="banner warn"><b>Pass:</b> ${why}.${lim ? ` Take it out to ${lim} m with this zone.` : ''}</div>`;
+    html += `<div class="banner warn"><b>Pass:</b> ${why2}.${lim ? ` Take it out to ${lim} m with this zone.` : ''}</div>`;
   } else if (!a && !v.ok) {
     html += `<div class="banner warn"><b>Too little energy:</b> ${eStr(row.energyJ)} here; you set ${fx(S.shotCheck.minNoneFtlb, 0)} ft-lb.</div>`;
   }
   if (off) {
-    const fit = magList(p).filter(mg => Math.abs(row.holdMrad / mpm(p, mg)) <= 10);
-    html += `<div class="banner warn"><b>Off the reticle at ${fx(p.mag, 0)}×.</b> ${fit.length ? `Turn down to ${fit[fit.length - 1]}× or lower, ` : ''}or dial ${fx(Math.abs(clicksUp), 0)} clicks up.</div>`;
+    const fit = magList(p).filter(mg => Math.abs(held.mrad / mpm(p, mg)) <= 10);
+    html += `<div class="banner note"><b>Off the reticle at ${fx(p.mag, 0)}×.</b> ${fit.length ? `Turn down to ${fit[fit.length - 1]}× or lower, ` : ''}or ${turretMove(t, clicksFor(p, row))} on the turret.</div>`;
   }
   if (a && a.note) html += `<div class="banner info">${esc(a.note)}</div>`;
   const c0 = S.cond;
@@ -395,12 +474,21 @@ function renderShoot() {
   if (!p.scopeHeightMeasured) notes.push(`Scope height ${fx(p.sightHeightCm, 1)} cm is a guess: measure it.`);
   if (a && spreadSigma(p).src.startsWith('an estimate')) notes.push('Your spread is an estimate: measure a group so take it or pass uses your real accuracy.');
   if (notes.length) html += `<div class="banner info">${notes.join('<br>')}<br><button class="btn" type="button" data-go="check">Check on paper</button></div>`;
-  det.innerHTML = html;
+  det.innerHTML = html + contextRows(p);
+}
+// What every answer rests on, at the foot of the page: the profile and the air. A tap goes to where it is set.
+function contextRows(p) {
+  const pr = projOf(p);
+  return `<div class="ctx">` +
+    `<button type="button" class="ctxrow" data-go="setup"><span><b>${esc(p.name)}</b>${esc(pr.name)}, ${vStr(p.v0)}${p.speedTrued ? '' : ' (estimate)'}, zero ${fx(p.zeroM, 0)} m</span>${icon('caret-right')}</button>` +
+    `<button type="button" class="ctxrow" data-go="weather"><span><b>Air</b>${condText()}</span>${icon('caret-right')}</button></div>`;
 }
 
 // ---------------- sheets (plan 002) ----------------
-function openSheet(html) {
+let sheetKind = null; // which sheet is open, so a change made outside it can refresh it
+function openSheet(html, kind = null) {
   const d = $('sheet');
+  sheetKind = kind;
   $('sheetBody').innerHTML = html;
   hydrateIcons($('sheetBody'));
   if (!d.open) {
@@ -410,6 +498,7 @@ function openSheet(html) {
 }
 function closeSheet() {
   const d = $('sheet');
+  sheetKind = null;
   if (!d.open) return;
   d.removeAttribute('data-open');
   let done = false;
@@ -417,14 +506,17 @@ function closeSheet() {
   d.addEventListener('transitionend', fin);
   setTimeout(fin, 260);
 }
+const closeBtn = () => `<button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button>`;
+const keypadHTML = attr => ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
+  .map(k => `<button class="key" type="button" ${attr}="${k}" aria-label="${k === 'back' ? 'Delete' : k}">${k === 'back' ? icon('backspace') : k}</button>`).join('');
 
 let kp = '';
 function openKeypad() {
   kp = '';
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
-  openSheet(`<div class="sheethead"><h2>Rangefinder distance</h2></div><div class="kpdisp" id="kpDisp">${fx(S.range, S.range % 1 ? 1 : 0)}<span>m</span></div>` +
-    `<div class="keypad">${keys.map(k => `<button class="key" type="button" data-key="${k}" aria-label="${k === 'back' ? 'Delete' : k}">${k === 'back' ? icon('backspace') : k}</button>`).join('')}</div>` +
-    `<button class="key ok" type="button" data-key="ok">Use this distance</button>`);
+  openSheet(`<div class="sheethead"><h2>Distance</h2>${closeBtn()}</div><div class="kpdisp" id="kpDisp">${fx(S.range, S.range % 1 ? 1 : 0)}<span>m</span></div>` +
+    `<div class="keypad">${keypadHTML('data-key')}</div>` +
+    `<button class="key ok" type="button" data-key="ok">Use this distance</button>` +
+    `<button class="btn" type="button" data-bysize style="width:100%;margin-top:8px">${icon('ruler')}No reading? Range it by size</button>`, 'keypad');
 }
 function keypadPress(k) {
   if (k === 'ok') { const v = num(kp); if (v > 0) setRange(v, 'rf'); closeSheet(); return; }
@@ -433,10 +525,15 @@ function keypadPress(k) {
   else if (kp.replace('.', '').length < 4) kp += k;
   $('kpDisp').innerHTML = `${kp || '0'}<span>m</span>`;
 }
+function openMagSheet() {
+  const p = P();
+  openSheet(`<div class="sheethead"><h2>Power</h2>${closeBtn()}</div><p class="sub">Set it to the number on the zoom ring.</p>` +
+    `<div class="maggrid">${magList(p).map(m => `<button type="button" data-mag="${m}" class="${m === p.mag ? 'on' : ''}">${m}×</button>`).join('')}</div>`, 'mag');
+}
 
 function openGuide() {
   const t = S.target;
-  let h = `<div class="sheethead"><h2>Field guide</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+  let h = `<div class="sheethead"><h2>Field guide</h2>${closeBtn()}</div>` +
     `<p class="sub">Typical adults. Change sizes, kill zones and minimum energy in Setup, Animals.</p><div class="guide">`;
   for (const g of GROUPS) {
     const list = ANIMALS.filter(a => a.group === g.id).map(a => animalById(a.id));
@@ -448,7 +545,7 @@ function openGuide() {
         `<i class="tick">${t.animalId === a.id ? icon('check') : ''}</i></button>`;
     }
   }
-  openSheet(h + `</div>`);
+  openSheet(h + `</div>`, 'guide');
 }
 
 let sizeMarks = 2.0, sizeDim = 'length';
@@ -465,16 +562,16 @@ function bySizeResult(a) {
 }
 function openBySize() {
   const a = curAnimal();
-  if (!a) { openSheet(`<div class="sheethead"><h2>Range by size</h2></div><p class="sub">Pick an animal first, in the strip at the top of the Shoot tab.</p><div class="btnrow"><button class="btn primary" type="button" data-close>OK</button></div>`); return; }
-  const p = P(), { dims, R } = bySizeResult(a);
-  openSheet(`<div class="sheethead"><h2>Range by size</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+  if (!a) { openSheet(`<div class="sheethead"><h2>Range by size</h2>${closeBtn()}</div><p class="sub">Pick an animal first, in the strip at the top of the Hunt screen.</p><div class="btnrow"><button class="btn primary" type="button" data-close>OK</button></div>`, 'bysize'); return; }
+  const p = P(), { dims } = bySizeResult(a);
+  openSheet(`<div class="sheethead"><h2>Range by size</h2>${closeBtn()}</div>` +
     `<p class="sub">At ${fx(p.mag, 0)}×, count how many reticle marks the ${esc(a.name.toLowerCase())}'s ${sizeDim} covers in the scope.</p>` +
     `<div class="segline" role="radiogroup" aria-label="Which size">${dims.map(d => `<button type="button" role="radio" data-dim="${d[0]}" aria-checked="${d[0] === sizeDim}">${d[1]} ${fx(d[2], 0)} cm</button>`).join('')}</div>` +
     `<div class="sizebig"><button class="step" type="button" data-sz="-0.1" aria-label="A tenth of a mark less">${icon('minus')}</button>` +
     `<output id="szOut">${fx(sizeMarks, 1)}<small>marks</small></output><button class="step" type="button" data-sz="0.1" aria-label="A tenth of a mark more">${icon('plus')}</button></div>` +
     `<input type="range" id="szSlider" min="0.2" max="12" step="0.1" value="${sizeMarks}" aria-label="Marks covered">` +
     `<div class="sizeresult" id="szRes"></div>` +
-    `<button class="btn primary" type="button" data-usesize="" style="width:100%">Use it</button>`);
+    `<button class="btn primary" type="button" data-usesize="" style="width:100%">Use it</button>`, 'bysize');
   refreshBySize();
 }
 function refreshBySize() {
@@ -487,11 +584,28 @@ function refreshBySize() {
   if (btn) { btn.dataset.usesize = Number.isFinite(R) ? R.toFixed(1) : ''; btn.textContent = Number.isFinite(R) ? `Use ${fx(R, 0)} m` : 'Use it'; }
 }
 
+// The turret: set it to what was dialled, from a preset or a click at a time.
+function renderTurretSheet() {
+  const p = P(), t = turretOf(p), sc = scopeOf(p), R = S.range;
+  let need = null;
+  try { const r = B.solve(cfgFor(p), [R]).rows[0]; if (r && r.reached) need = clicksFor(p, { ...r, range: R }); } catch (e) { /* shown elsewhere */ }
+  const click = sc.clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA';
+  const pre = [0, 5, 10, 15, 20, 25, 30, 40];
+  openSheet(`<div class="sheethead"><h2>Turret</h2>${closeBtn()}</div>` +
+    `<div class="sizebig"><button class="step" type="button" data-tstep="-1" aria-label="One click down">${icon('minus')}</button>` +
+    `<output>${t === 0 ? 'Zero' : cap1(turretText(t))}<small>clicks from your ${fx(p.zeroM, 0)} m zero</small></output>` +
+    `<button class="step" type="button" data-tstep="1" aria-label="One click up">${icon('plus')}</button></div>` +
+    `<div class="quick presets" role="group" aria-label="Clicks up">${pre.map(v => `<button type="button" data-tpre="${v}" class="${t === v ? 'on' : ''}" aria-label="${v === 0 ? 'Zero' : `${v} up`}">${v}</button>`).join('')}</div>` +
+    (need != null && need !== t ? `<button class="btn primary" type="button" data-tpre="${need}" data-tclose style="width:100%;margin-top:6px">${icon('check')}Dialled for ${fx(R, 0)} m: ${need === 0 ? 'zero' : turretText(need)}</button>` : '') +
+    (t !== 0 ? `<button class="btn" type="button" data-tpre="0" data-tclose style="width:100%;margin-top:8px">Back to zero</button>` : '') +
+    `<p class="sub">One click is ${click}. Set this to where the turret really is: every hold then counts from there, and the chart and paper tools use it too. Wind stays a hold.</p>` +
+    `<button class="btn" type="button" data-close style="width:100%;margin-top:4px">Done</button>`, 'turret');
+}
+
 // ---------------- chart ----------------
 const MARK_ROWS = [[-1, '1st dot above centre'], [0, 'Centre crosshair'], [0.5, '½ bar'], [1, '1st dot'], [1.5, '1½ bar'], [2, '2nd dot'], [2.5, '2½ bar'], [3, '3rd dot'],
   [3.5, '3½ bar'], [4, '4th dot'], [4.5, '4½ bar'], [5, 'Top of lower post'], [6, 'Post line 6'], [7, 'Post line 7'], [8, 'Post line 8'], [9, 'Post line 9'], [10, 'End of post']];
 function renderChart() {
-  renderHeader();
   const p = P(); const c = S.chart;
   $('chFrom').value = c.from; $('chTo').value = c.to; $('chStep').value = c.step;
   const prob = setupProblem(p) || condProblem();
@@ -499,46 +613,46 @@ function renderChart() {
   const ranges = [];
   const from = Math.max(2, num(c.from) || 10), to = Math.min(400, num(c.to) || 60), step = Math.max(0.5, num(c.step) || 5);
   for (let r = from; r <= to + 1e-9 && ranges.length < 200; r += step) ranges.push(Math.round(r * 100) / 100);
-  const m = mpm(p, p.mag), pr = projOf(p), a = curAnimal(), zone = S.target.zone;
+  const m = mpm(p, p.mag), pr = projOf(p), a = curAnimal(), zone = S.target.zone, t = turretOf(p), tM = turretMrad(p);
   let rows;
   try { rows = shotRows(p, ranges, a, zone); } catch (e) { $('chartTable').innerHTML = `<tr><td>${esc(e.message)}</td></tr>`; return; }
   const showW = (S.cond.windSpeed || 0) > 0;
   const lim = a ? takeItLimit(p, a, zone) : null;
   const sf0 = focusOf(p, ranges[0] || 20), clickMrad = scopeOf(p).clickMrad;
-  $('chartSub').innerHTML = `${esc(p.name)}, ${esc(pr.name)}, ${vStr(p.v0)}, zero ${fx(p.zeroM, 0)} m, <b>${fx(p.mag, 0)}×</b> (1 mark = ${fx(m, 3)} mrad). ` +
-    `Dial: ${scopeOf(p).clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA'} clicks from the zero. Focus: side-focus wheel${sf0.calibrated ? ', from your marks' : ''}.` +
+  $('chartSub').innerHTML = `${esc(p.name)}, ${esc(pr.name)}, ${vStr(p.v0)}, zero ${fx(p.zeroM, 0)} m.` +
     (a ? ` ${esc(a.name)}, ${zone === 'heart' ? 'heart-lung' : 'head'}: <b>${lim ? `take it out to ${lim} m` : 'pass at every distance'}</b>.` : '');
+  $('chartNote').innerHTML = `Hold: AMX marks at ${fx(p.mag, 0)}× (1 mark = ${fx(m, 3)} mrad)${t ? `, <b>counted from the turret on ${turretText(t)}</b>` : ''}; under means the target sits above centre. ` +
+    `Dial: ${clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA'} clicks from the zero for a centre hold. Focus: the side-focus wheel${sf0.calibrated ? ', from your marks' : ''}. ` +
+    `cm: how far to aim above (+) or below (−) the point you want to hit.${a ? ' Shot: take it or pass for the animal and zone picked on Hunt.' : ''}`;
   let h = `<thead><tr><th>m</th><th>Hold</th><th>Dial</th><th>Focus${sf0.unit ? `<small class="u"> ${sf0.unit}</small>` : ''}</th><th class="c-cm">cm</th>${showW ? '<th>Wind</th>' : ''}<th class="c-j">${S.units.e === 'ftlb' ? 'ft-lb' : 'J'}</th>${a ? '<th>Shot</th>' : ''}</tr></thead><tbody>`;
   for (const r of rows) {
     if (!r.reached) { h += `<tr><td>${fx(r.range, 0)}</td><td colspan="5">not reached</td></tr>`; continue; }
-    const row = r.row, vm = row.holdMrad / m, wm = row.windMrad / m;
+    const row = r.row, hd = heldAfter(p, row), vm = hd.mrad / m, wm = row.windMrad / m;
     const cls = [row.energyJ < r.minJ ? 'low' : '', Math.abs(r.range - S.range) < 0.01 ? 'cur' : ''].join(' ').trim();
     const dc = dialClicks(row.holdMrad, showW ? row.windMrad : 0, clickMrad);
     h += `<tr class="${cls}"><td>${fx(r.range, r.range % 1 ? 1 : 0)}</td><td class="big">${Math.abs(vm) < 0.05 ? '0' : fx(Math.abs(vm), 1) + (vm > 0 ? ' over' : ' under')}</td>` +
       `<td>${dc.up ? `${Math.abs(dc.up)} ${dc.up > 0 ? 'up' : 'dn'}` : '0'}</td><td>${esc(focusOf(p, r.range).short)}</td>` +
-      `<td class="c-cm">${Math.abs(row.holdCm) < 0.05 ? '0' : (row.holdCm > 0 ? '+' : '−') + fx(Math.abs(row.holdCm), 1)}</td>` +
+      `<td class="c-cm">${Math.abs(hd.cm) < 0.05 ? '0' : (hd.cm > 0 ? '+' : '−') + fx(Math.abs(hd.cm), 1)}</td>` +
       (showW ? `<td>${Math.abs(wm) < 0.05 ? '0' : fx(Math.abs(wm), 1) + (wm > 0 ? ' R' : ' L')}</td>` : '') +
       `<td class="c-j">${S.units.e === 'ftlb' ? fx(B.jToFtlb(row.energyJ), 1) : fx(row.energyJ, 1)}</td>` +
       (a ? `<td class="${r.ok ? 'ok' : 'no'}">${r.ok ? 'Take' : 'Pass'}<span class="pct"> ${Math.round(r.p * 100)}%</span></td>` : '') + `</tr>`;
   }
   $('chartTable').innerHTML = h + '</tbody>';
   try {
-    const hits = B.rangesForHolds(cfgFor(p, { windSpeed: 0 }), MARK_ROWS.map(([mk]) => mk * m), Math.min(160, Math.max(100, to)), 0.1);
-    $('marksSub').textContent = `At ${fx(p.mag, 0)}×, no wind, today's weather.`;
-    let t = '<thead><tr><th>Reticle point</th><th>On at</th></tr></thead><tbody>';
+    const hits = B.rangesForHolds(cfgFor(p, { windSpeed: 0 }), MARK_ROWS.map(([mk]) => mk * m + tM), Math.min(160, Math.max(100, to)), 0.1);
+    $('marksSub').textContent = `At ${fx(p.mag, 0)}×${t ? `, turret on ${turretText(t)}` : ''}, no wind, today's weather.`;
+    let tb = '<thead><tr><th>Reticle point</th><th>On at</th></tr></thead><tbody>';
     MARK_ROWS.forEach(([mk, name], i) => {
       const hs = hits[i];
       if (!hs.length && mk < 0) return;
-      t += `<tr><td>${esc(name)}</td><td>${hs.length ? hs.map(x => `${fx(x.range, 0)} m`).join(' and ') : 'not used'}</td></tr>`;
+      tb += `<tr><td>${esc(name)}</td><td>${hs.length ? hs.map(x => `${fx(x.range, 0)} m`).join(' and ') : 'not used'}</td></tr>`;
     });
-    $('marksTable').innerHTML = t + '</tbody>';
+    $('marksTable').innerHTML = tb + '</tbody>';
   } catch (e) { $('marksTable').innerHTML = ''; }
 }
 
 // ---------------- weather ----------------
-let clockAngle = null;
 function renderWeather() {
-  renderHeader();
   $('condStrip').innerHTML = condText();
   const c = S.cond;
   setVal('tC', fx(Math.abs(c.tC), 1)); setVal('rh', fx(c.rh, 0));
@@ -548,12 +662,6 @@ function renderWeather() {
   $('pLbl').firstChild.textContent = c.pMode === 'sea' ? 'Sea-level pressure (hPa)' : 'Station pressure (hPa)';
   setVal('pIn', fx((c.pMode === 'sea' ? c.seaPa : c.pPa) / 100, 1)); setVal('altIn', fx(num(c.altM), 0));
   renderWeatherLight();
-  setVal('windSpd', fx(S.units.wind === 'kmh' ? c.windSpeed * 3.6 : S.units.wind === 'mph' ? c.windSpeed * 2.23694 : c.windSpeed, 1));
-  $('windUnit').value = S.units.wind;
-  renderClock();
-  setVal('angle', fx(Math.abs(c.angleDeg || 0), 0));
-  const dir = (c.angleDeg || 0) < 0 ? -1 : (c.angleDeg || 0) > 0 ? 1 : (c.slopeDir || 1);
-  document.querySelectorAll('[data-slope]').forEach(b => b.setAttribute('aria-checked', String(num(b.dataset.slope) === dir)));
   renderWxWind();
   if (c.fetchedAt && c.source === 'weather' && !$('wxStatus').dataset.busy) {
     $('wxStatus').textContent = `Weather from Open-Meteo, ${new Date(c.fetchedAt).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' })}${c.wx && Number.isFinite(c.wx.elev) ? `, ground ${fx(c.wx.elev, 0)} m above sea level` : ''}. The pressure shown is the actual (station) pressure.`;
@@ -565,34 +673,15 @@ function renderWeatherLight() {
   $('densityNote').innerHTML = prob ? `<span class="warnc">${esc(prob)}</span>` :
     `Air density ${fx(B.airDensity(a), 3)} kg/m³ (${fx(B.airDensity(a) / 1.225 * 100, 0)} % of sea level), pressure used ${fx(a.pPa / 100, 1)} hPa, speed of sound ${fx(B.speedOfSound(a.tC), 0)} m/s.`;
 }
-function renderClock() {
-  const box = $('clock'); const c = S.cond.windClock % 12;
-  if (!box.dataset.built) {
-    let h = '';
-    for (let k = 1; k <= 12; k++) {
-      const ang = (k % 12) * Math.PI / 6, rad = 106;
-      h += `<button type="button" role="radio" data-clock="${k % 12}" style="left:${132 + rad * Math.sin(ang)}px;top:${132 - rad * Math.cos(ang)}px" aria-label="Wind from ${k} o'clock">${k}</button>`;
-    }
-    h += `<svg class="arrow" viewBox="0 0 264 264" aria-hidden="true"><g><line x1="132" y1="52" x2="132" y2="72" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/><path d="M132 86 l-9 -15 h18 z" fill="var(--accent)"/></g></svg>`;
-    h += `<div class="ctr"><span>from</span><b id="clockName"></b><span id="clockFrac"></span></div>`;
-    box.innerHTML = h; box.dataset.built = '1';
-  }
-  box.querySelectorAll('button[data-clock]').forEach(b => b.setAttribute('aria-checked', String(num(b.dataset.clock) === c)));
-  let target = c * 30;
-  if (clockAngle !== null) { while (target - clockAngle > 180) target -= 360; while (clockAngle - target > 180) target += 360; }
-  clockAngle = target;
-  box.querySelector('svg.arrow g').style.transform = `rotate(${target}deg)`;
-  $('clockName').textContent = clockName(c);
-  $('clockFrac').textContent = crossFraction(c);
-}
 const DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function renderWxWind() {
-  const wx = S.cond.wx, el = $('wxWind');
-  if (!wx || !Number.isFinite(wx.windSpeed)) { el.textContent = 'Get the weather to see the forecast wind. Wind at shoulder height is usually lower than the 10 m figure.'; return; }
+  const wx = S.cond.wx, el = $('wxWind'), ws = S.cond.windSpeed || 0;
+  const now = `Set for the shot: <b>${ws > 0 ? `${windDisp(ws)} from ${clockName(S.cond.windClock % 12)}` : 'no wind'}</b>. Change it with Wind on Hunt or Target.`;
+  if (!wx || !Number.isFinite(wx.windSpeed)) { el.innerHTML = `${now}<br>Get the weather to see the forecast wind. Wind at shoulder height is usually lower than the 10 m figure.`; return; }
   const from = wx.windFromDeg, dirName = DIRS[Math.round(from / 45) % 8];
-  el.innerHTML = `Forecast: <b>${windDisp(wx.windSpeed)}</b> from <b>${dirName}</b> (${fx(from, 0)}°), gusts ${windDisp(wx.gust || 0)}, measured 10 m up.` +
-    `<div class="btnrow"><button class="btn" type="button" id="useWxWind">Use ${windDisp(wx.windSpeed)}</button></div>` +
-    `<label>I'm shooting towards<select id="shootDir"><option value="">choose</option>${DIRS.map((d, i) => `<option value="${i * 45}" ${S.cond.shootDir === i * 45 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`;
+  el.innerHTML = `Forecast: <b>${windDisp(wx.windSpeed)}</b> from <b>${dirName}</b> (${fx(from, 0)}°), gusts ${windDisp(wx.gust || 0)}, measured 10 m up.<br>${now}` +
+    `<label>I'm shooting towards<select id="shootDir"><option value="">choose</option>${DIRS.map((d, i) => `<option value="${i * 45}" ${S.cond.shootDir === i * 45 ? 'selected' : ''}>${d}</option>`).join('')}</select></label>` +
+    `<div class="btnrow"><button class="btn" type="button" id="useWxWind">Use ${windDisp(wx.windSpeed)}</button></div>`;
 }
 async function getPosition(opts) {
   return new Promise((res, rej) => {
@@ -644,15 +733,15 @@ async function gpsAltitude() {
     st.textContent = `No GPS altitude (${e.message || 'error'}). Type your altitude in.`;
   }
 }
-async function measureTilt(statusId = 'tiltStatus') {
-  const st = $(statusId) || $('tiltStatus');
+// Lay the phone flat on the scope, top edge toward the target; reports progress through say().
+async function measureTilt(say) {
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const r = await DeviceOrientationEvent.requestPermission();
       if (r !== 'granted') throw new Error('motion access was refused');
     }
     if (typeof DeviceOrientationEvent === 'undefined') throw new Error('no tilt sensor');
-    st.textContent = 'Hold still, measuring for 2 seconds…';
+    say('Hold still, measuring for 2 seconds…');
     const vals = [];
     const h = e => { if (Number.isFinite(e.beta)) vals.push(e.beta); };
     window.addEventListener('deviceorientation', h);
@@ -664,15 +753,14 @@ async function measureTilt(statusId = 'tiltStatus') {
     const ang = mid.reduce((s, v) => s + v, 0) / mid.length;
     S.cond.angleDeg = Math.round(ang); S.cond.slopeDir = ang < 0 ? -1 : 1;
     save(); render();
-    st.textContent = `Measured ${fx(ang, 1)}° ${ang >= 0 ? 'uphill' : 'downhill'}, phone flat on the scope, top edge toward the target.`;
+    say(`Measured ${fx(ang, 1)}° ${ang >= 0 ? 'uphill' : 'downhill'}, phone flat on the scope, top edge toward the target.`);
   } catch (e) {
-    st.textContent = `Couldn't read the tilt: ${e.message}. Type the angle from your rangefinder instead.`;
+    say(`Couldn't read the tilt: ${e.message}. Type the angle from your rangefinder instead.`);
   }
 }
 
 // ---------------- setup ----------------
 function renderSetup() {
-  renderHeader();
   const p = P();
   $('profSel').innerHTML = S.profiles.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   setVal('profName', p.name);
@@ -684,7 +772,7 @@ function renderSetup() {
   renderSetupLight();
   $('scopeSel').innerHTML = SCOPES.map(s => `<option value="${s.id}" ${s.id === p.scopeId ? 'selected' : ''}>Hawke ${esc(s.name)} (${s.code})</option>`).join('');
   const sc = scopeOf(p);
-  setVal('magIn', fx(p.mag, 0)); setVal('calMag', fx(sc.calMag, 0));
+  setVal('calMag', fx(sc.calMag, 0));
   $('calMag').disabled = !!sc.ffp;
   setVal('sh', fx(p.sightHeightCm, 1)); setVal('zero', fx(p.zeroM, 0));
   $('shMeasured').checked = !!p.scopeHeightMeasured;
@@ -732,7 +820,7 @@ function renderSfNote() {
   const n = (p.sfMarks || '').split(/[\n;]/).filter(l => /\d\D+\d/.test(l)).length;
   $('sfNote').textContent = cal ? `Using your ${n} marks: for 30 m set the wheel to ${focusOf(p, 30).main}.`
     : n === 1 ? 'Add at least one more mark; until then the wheel\'s printed distances are used.'
-    : 'Optional. Focus on a target at a measured distance until it is sharp and the reticle stays put when you move your head, then write the distance and what the wheel reads. Two or more marks are enough.';
+    : 'Optional, and quickest from Side focus on Hunt. Focus on a target at a measured distance until it is sharp and the reticle stays put when you move your head, then write the distance and what the wheel reads. Two or more marks are enough.';
 }
 function renderSetupLight() {
   const p = P(), pr = projOf(p);
@@ -740,24 +828,26 @@ function renderSetupLight() {
   $('v0Hint').innerHTML = `Muzzle energy with ${esc(pr.name)}: <b>${eStr(e0)}</b> (${eAlt(e0)}). Gamo's manual rates the .22 Coyote at 40 J (30 ft-lb); real speed depends on the pellet and the fill pressure.`;
 }
 
-// ---------------- check ----------------
-const STEPS = [
-  '<b>Measure the scope height</b> (tool below). Inside 20 m it decides most of the hold: 5 mm wrong moves the 10 m hold by about 2.5 mm.',
+// ---------------- target: the paper tools ----------------
+const sessionSteps = p => [
+  '<b>Measure the scope height</b> (tool above). Inside 20 m it decides most of the hold: 5 mm wrong moves the 10 m hold by about 2.5 mm.',
   '<b>Fill to your hunting pressure</b>. The Coyote is unregulated (max 232 bar), so do the paper work inside the pressure band you hunt with.',
-  '<b>Set the side focus to each distance</b>, keep the reticle level and shoot off a solid rest, 5 shots a group, calm air.',
-  '<b>Confirm the 20 m zero</b> with the crosshair centre. One click (0.1 mrad) moves the impact 2 mm at 20 m.',
-  '<b>Measure your groups</b> with the printed target (above): they set how strict take it or pass is.',
-  '<b>Check the reticle at the power you hunt with</b> (tool below): the AMX dots are 1 mrad apart only at exactly 10×.',
-  '<b>True the trajectory</b> at your longest distance (45 to 55 m), crosshair centre on the bull. With no chronograph, let it adjust the speed.',
-  '<b>Prove the holds</b> at 10, 30, 40 m and your longest distance at your hunting power. Near misses point to scope height; far misses to speed or BC.',
+  '<b>Set the side focus for each distance</b>, keep the reticle level and shoot off a solid rest, 5 shots a group, calm air.',
+  `<b>Confirm the ${fx(p.zeroM, 0)} m zero</b> with the turret on zero and the crosshair centre. One click (0.1 mrad) moves the impact ${fx(p.zeroM / 10, 0)} mm at ${fx(p.zeroM, 0)} m.`,
+  '<b>Measure your groups</b> with the printed target: they set how strict take it or pass is.',
+  '<b>Check the reticle at the power you hunt with</b> (tool above): the AMX dots are 1 mrad apart only at exactly 10×.',
+  '<b>True the trajectory</b> at your longest distance (45 to 55 m). With no chronograph, let it adjust the speed.',
+  '<b>Prove the holds</b> at 10, 30, 40 m and your longest distance at your hunting power, then once with the turret dialled. Near misses point to scope height; far misses to speed or BC.',
   '<b>Hunt inside what you proved</b>, and pass when the app says pass.'
 ];
+let tvTurretTouched = false;
 function renderCheck() {
-  renderHeader();
-  $('checkSteps').innerHTML = STEPS.map(s => `<li>${s}</li>`).join('');
+  const p = P();
+  $('checkSteps').innerHTML = sessionSteps(p).map(s => `<li>${s}</li>`).join('');
   document.querySelectorAll('[data-tvmode]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tvmode === S.tvMode)));
-  if (!$('rcMag').value) $('rcMag').value = fx(P().mag, 0);
-  $('tvHoldLbl').firstChild.textContent = `Held (marks below centre at ${fx(P().mag, 0)}×)`;
+  if (!$('rcMag').value) $('rcMag').value = fx(p.mag, 0);
+  if (!tvTurretTouched) setVal('tvTurret', String(turretOf(p)));
+  $('tvHoldLbl').firstChild.textContent = `Held (marks below centre at ${fx(p.mag, 0)}×)`;
   renderGroups(); renderTrue(); renderRc(); renderSh();
 }
 function renderGroups() {
@@ -773,18 +863,20 @@ function renderGroups() {
 function renderTrue() {
   const p = P(); const out = $('tvOut');
   const R = num($('tvR').value), cm = num($('tvCm').value), held = num($('tvHold').value) || 0, dir = num($('tvDir').value);
+  const tr = Math.round(num($('tvTurret').value) || 0);
   if (!(R > 0)) { out.innerHTML = ''; return; }
-  const heldMrad = held * mpm(p, p.mag);
+  // turret clicks up aim the barrel higher exactly like holding over by the same angle
+  const heldMrad = held * mpm(p, p.mag) + tr * scopeOf(p).clickMrad;
   let pred;
   try { pred = B.predictedImpactCm(cfgFor(p, { windSpeed: 0, angleDeg: 0 }), R, heldMrad); } catch (e) { out.innerHTML = ''; return; }
-  let html = `<p class="sub">With the current settings the app expects the group <b>${fx(Math.abs(pred), 1)} cm ${pred < 0 ? 'below' : 'above'}</b> the bull at ${fx(R, 0)} m (level, no wind, today's weather).</p>`;
+  let html = `<p class="sub">With the current settings the app expects the group <b>${fx(Math.abs(pred), 1)} cm ${pred < 0 ? 'below' : 'above'}</b> the bull at ${fx(R, 0)} m (level, no wind, today's weather${tr ? `, turret ${turretText(tr)}` : ''}).</p>`;
   if (!Number.isFinite(cm)) { out.innerHTML = html + '<p class="sub">Enter the measured group to true it.</p>'; return; }
   const obs = cm * dir;
   if (R < Math.max(30, 1.5 * p.zeroM)) html += `<div class="banner info">True at 30 m or more, well past the ${fx(p.zeroM, 0)} m zero; closer groups barely depend on speed.</div>`;
   const cfg = cfgFor(p, { windSpeed: 0, angleDeg: 0 });
   if (S.tvMode === 'v') {
     const v = B.trueVelocity(cfg, R, obs, heldMrad);
-    if (v == null) html += `<div class="banner warn">No sensible speed matches that group. Check the distance, the hold and the direction.</div>`;
+    if (v == null) html += `<div class="banner warn">No sensible speed matches that group. Check the distance, the turret, the hold and the direction.</div>`;
     else { const pr = projOf(p); html += `<div class="banner info">Speed that matches: <b>${fx(v, 1)} m/s (${fx(B.msToFps(v), 0)} fps)</b>, was ${fx(p.v0, 1)} m/s. Energy ${eStr(0.5 * pr.gr * B.GRAIN_KG * v * v)}.<br><button class="btn primary" type="button" id="tvApply" data-v="${v}">Use this speed</button></div>`; }
   } else {
     const bc = B.trueBC(cfg, R, obs, heldMrad);
@@ -816,34 +908,24 @@ function renderSh() {
 function startMeasure() {
   const p = P(), pr = projOf(p);
   openMeasure({
-    distance: S.range >= 10 ? Math.round(S.range) : 30, side: 160, calibre: pr.diaMm || 5.5, mag: fx(p.mag, 0), heldMarks: 0,
+    distance: S.range >= 10 ? Math.round(S.range) : 30, side: 160, calibre: pr.diaMm || 5.5, mag: fx(p.mag, 0), heldMarks: 0, turret: turretOf(p),
     onSave: g => { p.groups = [...(p.groups || []), g]; save(); render(); },
     onTrue: g => {
       showTab('check');
       $('tvR').value = fx(g.R, 0); $('tvCm').value = fx(Math.abs(g.cyMm) / 10, 1); $('tvDir').value = g.cyMm >= 0 ? '1' : '-1'; $('tvHold').value = fx(g.held, 1);
+      $('tvTurret').value = String(Math.round(g.turret || 0)); tvTurretTouched = true;
       renderTrue(); $('trueCard').scrollIntoView({ block: 'start' });
     }
   });
 }
 
-// ---------------- quick adjust: side focus, wind, slope ----------------
-function renderAdjRow() {
-  const p = P(), R = S.range, sf = focusOf(p, R), c = S.cond, ws = c.windSpeed || 0, ang = c.angleDeg || 0;
-  const arrow = ws > 0 ? `<i class="windarrow" style="transform:rotate(${(c.windClock % 12) * 30 + 180}deg)">${icon('arrow-up')}</i>` : icon('wind');
-  $('adjRow').innerHTML =
-    `<button class="adj" type="button" data-adj="focus">${icon('eye')}<span>Side focus<b>${esc(sf.main)}</b></span></button>` +
-    `<button class="adj" type="button" data-adj="wind">${arrow}<span>Wind<b>${ws > 0 ? windDisp(ws) : 'none'}</b></span></button>` +
-    `<button class="adj" type="button" data-adj="slope">${icon('mountains')}<span>${Math.abs(ang) < 0.5 ? 'Slope' : ang > 0 ? 'Uphill' : 'Downhill'}<b>${Math.abs(ang) < 0.5 ? 'level' : `${fx(Math.abs(ang), 0)}°`}</b></span></button>`;
-}
-const keypadHTML = attr => ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
-  .map(k => `<button class="key" type="button" ${attr}="${k}" aria-label="${k === 'back' ? 'Delete' : k}">${k === 'back' ? icon('backspace') : k}</button>`).join('');
-
+// ---------------- quick sheets: side focus, wind, slope ----------------
 let fk = '';
 function openFocusSheet() { fk = ''; renderFocusSheet(); }
 function renderFocusSheet() {
   const p = P(), R = S.range, sf = focusOf(p, R), marks = parseFocusMarks(p.sfMarks);
   const r0 = fx(R, R % 1 ? 1 : 0);
-  openSheet(`<div class="sheethead"><h2>Side focus for ${r0} m</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+  openSheet(`<div class="sheethead"><h2>Side focus for ${r0} m</h2>${closeBtn()}</div>` +
     `<div class="sfbig">${esc(sf.main)}<small>${sf.calibrated ? `from your ${marks.length} wheel marks` : `the printed ${sf.unit === 'm' ? 'metre' : 'yard'} mark for ${r0} m`}${sf.closest ? ', its closest focus' : ''}</small></div>` +
     `<h3>Teach it your wheel</h3>` +
     `<p class="sub">Focus on something at exactly ${r0} m until it is sharp and the reticle stays put on it when you move your head. Then type what the wheel reads and save.</p>` +
@@ -851,7 +933,7 @@ function renderFocusSheet() {
     `<div class="keypad">${keypadHTML('data-fkey')}</div>` +
     `<button class="key ok" type="button" data-fsave>Save for ${r0} m</button>` +
     (marks.length ? `<h3>Your wheel marks</h3><div class="marklist">${marks.map(mk => `<div><span><b>${fx(mk.d, mk.d % 1 ? 1 : 0)} m</b> reads ${fx(mk.reading, mk.reading % 1 ? 1 : 0)}</span><button class="btn" type="button" data-fdel="${mk.d}">Remove</button></div>`).join('')}</div>` +
-      (marks.length < 2 ? '<p class="sub">Save one more distance and the app works out every distance in between.</p>' : '<p class="sub">Two near and one far mark cover the whole wheel best, for example 12, 25 and 50 m.</p>') : ''));
+      (marks.length < 2 ? '<p class="sub">Save one more distance and the app works out every distance in between.</p>' : '<p class="sub">Two near and one far mark cover the whole wheel best, for example 12, 25 and 50 m.</p>') : ''), 'focus');
 }
 function focusKey(k) {
   if (k === 'back') fk = fk.slice(0, -1);
@@ -874,7 +956,6 @@ function focusDelete(d) {
   render(); renderFocusSheet();
 }
 
-const WIND_UNITS = { ms: { k: 1, step: 0.5, pre: [0, 1, 2, 3, 4, 5, 6, 8], label: 'm/s' }, kmh: { k: 3.6, step: 1, pre: [0, 5, 10, 15, 20, 25, 30], label: 'km/h' }, mph: { k: 2.23694, step: 1, pre: [0, 2, 4, 6, 8, 10, 15], label: 'mph' } };
 function clockHTML(cur, attr, size = 200, rad = 78) {
   let h = '';
   for (let k = 1; k <= 12; k++) {
@@ -883,65 +964,76 @@ function clockHTML(cur, attr, size = 200, rad = 78) {
   }
   return h;
 }
-function openWindSheet() { renderWindSheet(); }
 function renderWindSheet() {
   const c = S.cond, u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms, ws = c.windSpeed || 0, shown = ws * u.k, cl = c.windClock % 12;
-  openSheet(`<div class="sheethead"><h2>Wind</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
+  openSheet(`<div class="sheethead"><h2>Wind</h2>${closeBtn()}</div>` +
     `<div class="sizebig"><button class="step" type="button" data-wstep="-1" aria-label="Less wind">${icon('minus')}</button><output>${fx(shown, u.step < 1 ? 1 : 0)}<small>${u.label}</small></output><button class="step" type="button" data-wstep="1" aria-label="More wind">${icon('plus')}</button></div>` +
     `<div class="quick presets">${u.pre.map(v => `<button type="button" data-wpre="${v / u.k}" class="${Math.abs(shown - v) < 0.01 ? 'on' : ''}">${v}</button>`).join('')}</div>` +
+    `<div class="segline" role="radiogroup" aria-label="Wind unit">${Object.entries(WIND_UNITS).map(([k, x]) => `<button type="button" role="radio" data-wunit="${k}" aria-checked="${S.units.wind === k}">${x.label}</button>`).join('')}</div>` +
     `<p class="sub">It comes from: 12 is from the target, 3 from your right.</p>` +
     `<div class="clock mini" role="radiogroup" aria-label="Wind direction">${clockHTML(cl, 'data-wclock')}<div class="ctr"><span>from</span><b>${clockName(cl)}</b><span>${crossFraction(cl)}</span></div></div>` +
-    `<button class="btn primary" type="button" data-close style="width:100%">Done</button>`);
+    `<button class="btn primary" type="button" data-close style="width:100%">Done</button>`, 'wind');
 }
-function windSet(ms) { S.cond.windSpeed = Math.max(0, Math.min(30, Math.round(ms * 100) / 100)); save(); render(); renderWindSheet(); }
+function windSet(ms) { S.cond.windSpeed = Math.max(0, Math.min(30, Math.round(ms * 100) / 100)); save(); render(); if (sheetKind === 'wind') renderWindSheet(); }
 function windStep(dir) { const u = WIND_UNITS[S.units.wind] || WIND_UNITS.ms; windSet(((S.cond.windSpeed || 0) * u.k + dir * u.step) / u.k); }
 
-function openSlopeSheet() { renderSlopeSheet(); }
+let tiltMsg = '';
 function renderSlopeSheet() {
   const ang = S.cond.angleDeg || 0, dir = ang < 0 ? -1 : ang > 0 ? 1 : (S.cond.slopeDir || 1);
-  openSheet(`<div class="sheethead"><h2>Uphill or downhill</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div>` +
-    `<div class="sizebig"><button class="step" type="button" data-sstep="-1" aria-label="One degree less">${icon('minus')}</button><output>${fx(Math.abs(ang), 0)}°<small>${Math.abs(ang) < 0.5 ? 'level' : ang > 0 ? 'uphill' : 'downhill'}</small></output><button class="step" type="button" data-sstep="1" aria-label="One degree more">${icon('plus')}</button></div>` +
+  openSheet(`<div class="sheethead"><h2>Uphill or downhill</h2>${closeBtn()}</div>` +
     `<div class="segline" role="radiogroup" aria-label="Uphill or downhill"><button type="button" role="radio" data-sdir="1" aria-checked="${dir > 0}">Uphill</button><button type="button" role="radio" data-sdir="-1" aria-checked="${dir < 0}">Downhill</button></div>` +
+    `<div class="sizebig"><button class="step" type="button" data-sstep="-1" aria-label="One degree less">${icon('minus')}</button><output>${fx(Math.abs(ang), 0)}°<small>${Math.abs(ang) < 0.5 ? 'level' : ang > 0 ? 'uphill' : 'downhill'}</small></output><button class="step" type="button" data-sstep="1" aria-label="One degree more">${icon('plus')}</button></div>` +
     `<div class="quick presets">${[0, 5, 10, 15, 20, 25, 30].map(v => `<button type="button" data-spre="${v}" class="${Math.abs(Math.abs(ang) - v) < 0.5 ? 'on' : ''}">${v}°</button>`).join('')}</div>` +
     `<button class="btn" type="button" data-tilt style="width:100%;margin-top:12px">${icon('mountains')}Measure with the phone on the scope</button>` +
-    `<p class="sub" id="tiltStatus2">Use the angle your rangefinder shows, and the distance along the line of sight.</p>` +
-    `<button class="btn primary" type="button" data-close style="width:100%;margin-top:6px">Done</button>`);
+    `<p class="sub" id="tiltStatus">${esc(tiltMsg || 'Use the angle your rangefinder shows, and the distance along the line of sight.')}</p>` +
+    `<button class="btn primary" type="button" data-close style="width:100%;margin-top:6px">Done</button>`, 'slope');
 }
-function slopeSet(a) { S.cond.angleDeg = Math.max(-60, Math.min(60, Math.round(a))); if (S.cond.angleDeg) S.cond.slopeDir = S.cond.angleDeg < 0 ? -1 : 1; save(); render(); renderSlopeSheet(); }
+function slopeSet(a) {
+  S.cond.angleDeg = Math.max(-60, Math.min(60, Math.round(a)));
+  if (S.cond.angleDeg) S.cond.slopeDir = S.cond.angleDeg < 0 ? -1 : 1;
+  save(); render();
+  if (sheetKind === 'slope') renderSlopeSheet();
+}
 
-// ---------------- target view ----------------
+// ---------------- target view: paper at a known distance ----------------
 let tReticle = null, tLastZoom = false;
 function renderTarget() {
-  renderHeader();
   const p = P(), R = S.range, face = FACES.find(f => f.id === S.tface) || FACES[0];
   $('faces').innerHTML = FACES.map(f => `<button type="button" class="chip sp" role="radio" data-face="${f.id}" aria-checked="${f.id === face.id}">${faceThumb(f)}<span>${esc(f.name)}</span></button>`).join('');
-  document.querySelectorAll('[data-aimmode]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.aimmode === S.aimMode)));
   if (!tReticle) tReticle = new ReticleView($('tReticleBox'));
-  const ans = $('tAnswer'), steps = $('tSteps');
+  const list = $('tSet');
+  const fail = msg => { list.innerHTML = `<div><dt>Check</dt><dd>${esc(msg)}</dd></div>`; };
   const prob = setupProblem(p) || condProblem();
-  if (prob) { ans.innerHTML = `<div class="holdline">${esc(prob)}</div>`; steps.innerHTML = ''; return; }
+  if (prob) { fail(prob); return; }
   let sc;
-  try { sc = shotRows(p, [R], { head: face.bullCm, heart: face.bullCm, ftlb: 0 }, 'head')[0]; } catch (e) { ans.innerHTML = `<div class="holdline">${esc(e.message)}</div>`; return; }
-  if (!sc || !sc.reached) { ans.innerHTML = `<div class="holdline">The pellet does not reach ${fx(R, 0)} m.</div>`; steps.innerHTML = ''; return; }
-  const row = sc.row, scope = scopeOf(p), m = mpm(p, p.mag);
-  const vMarks = row.holdMrad / m, hMarks = row.windMrad / m, dv = describeVertical(vMarks);
-  const dial = dialClicks(row.holdMrad, row.windMrad, scope.clickMrad), sf = focusOf(p, R);
-  const dialMode = S.aimMode === 'dial', windy = Math.abs(row.driftCm) >= 0.05;
+  try { sc = shotRows(p, [R], { head: face.bullCm, heart: face.bullCm, ftlb: 0 }, 'head')[0]; } catch (e) { fail(e.message); return; }
+  if (!sc || !sc.reached) { fail(`The pellet does not reach ${fx(R, 0)} m.`); return; }
+  const row = sc.row, m = mpm(p, p.mag), t = turretOf(p), need = clicksFor(p, row);
+  const held = heldAfter(p, row);
+  const vMarks = held.mrad / m, hMarks = row.windMrad / m, dv = describeVertical(vMarks);
+  const windy = Math.abs(row.driftCm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
   const kk = ellipseK(S.shotCheck.threshold), groupCm = 2 * kk * Math.max(sc.sp.sx, sc.sp.sy);
   const pct = sc.p > 0.995 ? 'over 99' : Math.round(sc.p * 100);
   const thr = Math.round(S.shotCheck.threshold * 100);
-  const upTxt = dial.up ? `${Math.abs(dial.up)} ${dial.up > 0 ? 'up' : 'down'}` : '';
-  const windTxt = windy ? `${fx(Math.abs(hMarks), 1)} ${Math.abs(hMarks) > 0.95 && Math.abs(hMarks) < 1.05 ? 'mark' : 'marks'} ${hMarks > 0 ? 'right' : 'left'}` : '';
-  const big = dialMode ? (upTxt ? `Dial ${upTxt}` : 'No dialling') : dv.point;
-  const small = dialMode ? (upTxt ? 'clicks' : '') : dv.fine;
-  ans.innerHTML = `<div class="point long">${esc(big)}${small ? `<small>${esc(small)}</small>` : ''}</div>` +
-    `<div class="verdict none" role="status">${pct} %<small>in the bull</small></div>` +
-    `<div class="holdline">${dialMode ? `Then the crosshair centre on the bull${windy ? `, held <b>${windTxt}</b> for wind` : ''}`
-      : `${Math.abs(vMarks) < 0.15 ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${vMarks > 0 ? 'over' : 'under'}</b>${Math.abs(row.holdCm) >= 0.05 ? ` (${fx(Math.abs(row.holdCm), 1)} cm)` : ''}`}${windy ? `, <b>${windTxt}</b>` : ''}`}</div>` +
-    `<div class="dialrow"><span>${thr} % of shots inside <b>${fx(groupCm, 1)} cm</b></span><span>Side focus <b>${esc(sf.main)}</b></span></div>`;
 
-  // the plate: the paper at the hold (or centred when the elevation is dialled)
-  const k = 10 / (R * m), aimY = dialMode ? 0 : vMarks, aimX = -hMarks;
+  // the shot, set up in the order it is done: the turret, the aim, the wind, what to expect
+  const move = turretMove(t, need);
+  const tsub = need === t ? (t === 0 ? `nothing to dial at ${fx(R, 0)} m` : `right for ${fx(R, 0)} m`)
+    : `${cap1(move)} for a centre hold`;
+  const tact = need === t ? (t === 0 ? '' : `<button class="btn mini" type="button" data-tset="0">Back to zero</button>`)
+    : `<button class="btn mini" type="button" data-tset="${need}" aria-label="Done: the turret is on ${need === 0 ? 'zero' : turretText(need)}">${icon('check')}${need === 0 ? 'Done' : 'Dialled'}</button>`;
+  const rows = [
+    { t: 'Turret', v: t === 0 ? 'On zero' : `On ${turretText(t)}`, s: tsub, a: tact },
+    { t: 'Aim', v: dead ? 'Centre on the bull' : `${dv.point}${dv.fine ? `, ${dv.fine}` : ''}`,
+      s: dead ? (t ? `the turret takes the whole hold` : `the zero takes care of it`) : `on the bull: ${fx(Math.abs(vMarks), 1)} ${marksWord(vMarks)} ${vMarks > 0 ? 'over' : 'under'}, ${fx(Math.abs(held.cm), 1)} cm ${held.cm > 0 ? 'high' : 'low'}` },
+    { t: 'Wind', v: windy ? `${fx(Math.abs(hMarks), 1)} ${marksWord(hMarks)} ${hMarks > 0 ? 'right' : 'left'}` : 'None set',
+      s: windy ? `${fx(Math.abs(row.driftCm), 1)} cm at ${fx(R, 0)} m` : 'set Wind above when the grass or flags move' },
+    { t: 'Group', v: `${thr} % inside ${fx(groupCm, 1)} cm`, s: `${pct} % of shots in the ${fx(face.bullCm * 10, 0)} mm bull` }
+  ];
+  list.innerHTML = rows.map(r => `<div><dt>${r.t}</dt><dd>${esc(r.v)}${r.s ? `<small>${esc(r.s)}</small>` : ''}</dd>${r.a ? `<span class="act">${r.a}</span>` : ''}</div>`).join('');
+
+  // the plate: the paper where the hold puts it
+  const k = 10 / (R * m), aimY = vMarks, aimX = -hMarks;
   const boxW = $('tReticleBox').getBoundingClientRect().width || 300;
   const FULL = 15.2, kzPx = face.bullCm * k * boxW / (2 * FULL), aimMax = Math.max(Math.abs(aimY), Math.abs(aimX));
   const want = S.tZoomPref == null ? kzPx < 24 : S.tZoomPref;
@@ -954,41 +1046,17 @@ function renderTarget() {
   zb.setAttribute('aria-label', zoom ? `Zoomed ${fx(factor, 1)} times on the centre; show the whole reticle` : 'Zoom in on the centre');
   zb.innerHTML = zoom ? `<span>×${factor % 1 ? fx(factor, 1) : factor}</span>` : icon('magnifying-glass-plus');
   zb.hidden = !zoom && aimMax + 1.6 >= FULL * 0.8;
-  const geo = faceGeometry(face);
-  tReticle.update({ aimX, aimY, cmToMarks: k, animal: { geo, zone: 'head', killCm: face.bullCm, key: face.id, hideZone: true }, spread: { rx: kk * sc.sp.sx, ry: kk * sc.sp.sy } });
+  tReticle.update({ aimX, aimY, cmToMarks: k, animal: { geo: faceGeometry(face), zone: 'head', killCm: face.bullCm, key: face.id, hideZone: true }, spread: { rx: kk * sc.sp.sx, ry: kk * sc.sp.sy } });
   const pxPerCm = k * boxW / (2 * tReticle.R), L = niceBar(pxPerCm);
   $('tZone').innerHTML = `<b>Bull</b>${fx(face.bullCm * 10, 0)} mm`;
   $('tSpread').innerHTML = `<b><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9"/></svg>${thr} %</b>of shots`;
   $('tScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
-
-  // the shot, step by step
-  const list = [
-    { t: 'Power', v: `${fx(p.mag, 0)}×`, s: scope.ffp ? '' : Math.abs(p.mag - scope.calMag) < 0.01 ? 'the marks are 1 mrad at this power' : `one mark is ${fx(m, 3)} mrad at this power`,
-      a: `<button class="iconbtn" type="button" data-act="magdn" aria-label="Lower the power">${icon('minus')}</button><button class="iconbtn" type="button" data-act="magup" aria-label="Raise the power">${icon('plus')}</button>` },
-    { t: 'Side focus', v: sf.main, s: sf.calibrated ? 'from your wheel marks' : 'printed mark; teach it your wheel for an exact setting', a: `<button class="btn" type="button" data-act="focus">Teach</button>` },
-    dialMode ? { t: 'Elevation', v: upTxt ? `Dial ${upTxt}` : 'No clicks', s: `from your ${fx(p.zeroM, 0)} m zero (${fx(Math.abs(row.holdMrad), 2)} mrad); back to zero afterwards` }
-      : { t: 'Elevation', v: dv.point + (dv.fine ? `, ${dv.fine}` : ''), s: `${fx(Math.abs(vMarks), 1)} marks ${vMarks >= 0 ? 'over' : 'under'}, ${fx(Math.abs(row.holdCm), 1)} cm ${row.holdCm >= 0 ? 'high' : 'low'}` },
-    { t: 'Wind', v: windy ? `Hold ${windTxt}` : 'None set', s: windy ? `${fx(Math.abs(row.driftCm), 1)} cm, or dial ${Math.abs(dial.right)} ${dial.right > 0 ? 'right' : 'left'}` : 'set it when the grass or flags move', a: `<button class="btn" type="button" data-act="wind">Wind</button>` },
-    { t: 'Shoot', v: dialMode ? 'Crosshair centre on the bull' : `${dv.point} on the bull`, s: `${thr} % of shots should land inside ${fx(groupCm, 1)} cm, ${pct} % in the ${fx(face.bullCm * 10, 0)} mm bull. Then measure the group below.` }
-  ];
-  steps.innerHTML = list.map(st => `<li><span class="st-t">${st.t}</span><span class="st-v">${esc(st.v)}${st.s ? `<small>${esc(st.s)}</small>` : ''}</span>${st.a ? `<span class="st-a">${st.a}</span>` : ''}</li>`).join('');
 }
 
 // ---------------- render dispatch ----------------
-function renderDock() {
-  const d = $('rangeDock'), on = tab === 'shoot' || tab === 'check';
-  d.hidden = !on;
-  document.body.classList.toggle('docked', on);
-  if (!on) return;
-  d.classList.toggle('hunt', tab === 'shoot');
-  d.classList.toggle('target', tab === 'check');
-  $('rangeNum').textContent = fx(S.range, S.range % 1 ? 1 : 0);
-  $('rangeSrc').textContent = S.rangeSource === 'size' ? 'By size' : 'Range';
-  if (tab === 'shoot') renderAdjRow(); else renderQuick();
-}
 function render() {
   document.body.classList.toggle('shoot', tab === 'shoot');
-  renderDock();
+  updateInputs();
   renderInstallBar();
   if (tab === 'shoot') renderShoot();
   else if (tab === 'chart') renderChart();
@@ -1006,17 +1074,18 @@ function setRange(r, src) {
 }
 function bind() {
   document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-  $('magDown').addEventListener('click', () => stepMag(-1));
-  $('magUp').addEventListener('click', () => stepMag(1));
-  $('magBtn').addEventListener('click', () => {
-    const p = P();
-    openSheet(`<div class="sheethead"><h2>Magnification</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div><p class="sub">Set it to the number on the zoom ring.</p>` +
-      `<div class="maggrid">${magList(p).map(m => `<button type="button" data-mag="${m}" class="${m === p.mag ? 'on' : ''}">${m}×</button>`).join('')}</div>`);
-  });
-  $('profileBtn').addEventListener('click', () => {
-    openSheet(`<div class="sheethead"><h2>Profiles</h2><button class="iconbtn" type="button" data-close aria-label="Close">${icon('x')}</button></div><div class="list">` +
-      S.profiles.map(x => `<button class="btn" type="button" data-prof="${esc(x.id)}">${x.id === S.activeId ? icon('check') : ''}${esc(x.name)}</button>`).join('') +
-      `</div><button class="btn" type="button" data-go="setup">Manage profiles</button>`);
+  // the shot inputs and the answers, on every view
+  $('views').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const dial = b.closest('.dial');
+    if (dial && b.dataset.dstep) { dialStep(dial.dataset.dial, num(b.dataset.dstep)); return; }
+    if (b.dataset.dopen) { openDial(b.dataset.dopen); return; }
+    if (b.dataset.rstep) { setRange(Math.round(S.range) + num(b.dataset.rstep), 'rf'); return; }
+    if ('ropen' in b.dataset) { openKeypad(); return; }
+    if (b.dataset.r && b.closest('.inputs')) { setRange(num(b.dataset.r), 'rf'); return; }
+    if (b.dataset.act === 'focus') { openFocusSheet(); return; }
+    if (b.dataset.tset !== undefined) { setTurret(num(b.dataset.tset)); return; }
+    if (b.dataset.go) { showTab(b.dataset.go); }
   });
   const sheet = $('sheet');
   sheet.addEventListener('click', e => {
@@ -1028,16 +1097,18 @@ function bind() {
     if (t.dataset.fdel) { focusDelete(num(t.dataset.fdel)); return; }
     if (t.dataset.wstep) { windStep(num(t.dataset.wstep)); return; }
     if (t.dataset.wpre) { windSet(num(t.dataset.wpre)); return; }
+    if (t.dataset.wunit) { S.units.wind = t.dataset.wunit; save(); render(); renderWindSheet(); return; }
     if (t.dataset.wclock) { S.cond.windClock = num(t.dataset.wclock); save(); render(); renderWindSheet(); return; }
-    if (t.dataset.sstep) { slopeSet((S.cond.angleDeg || 0) + num(t.dataset.sstep) * (S.cond.slopeDir || 1)); return; }
+    if (t.dataset.sstep) { slopeSet((S.cond.slopeDir || 1) * Math.max(0, Math.abs(S.cond.angleDeg || 0) + num(t.dataset.sstep))); return; }
     if (t.dataset.spre) { slopeSet(num(t.dataset.spre) * (S.cond.slopeDir || 1)); return; }
     if (t.dataset.sdir) { S.cond.slopeDir = num(t.dataset.sdir); slopeSet(S.cond.slopeDir * Math.abs(S.cond.angleDeg || 0)); return; }
-    if ('tilt' in t.dataset) { measureTilt('tiltStatus2').then(() => { if ($('sheet').open && $('tiltStatus2')) renderSlopeSheet(); }); return; }
+    if ('tilt' in t.dataset) { measureTilt(msg => { tiltMsg = msg; const s = $('tiltStatus'); if (s) s.textContent = msg; }).then(() => { if (sheetKind === 'slope') renderSlopeSheet(); }); return; }
+    if (t.dataset.tstep) { setTurret(turretOf(P()) + num(t.dataset.tstep)); return; }
+    if (t.dataset.tpre) { setTurret(num(t.dataset.tpre)); if ('tclose' in t.dataset) closeSheet(); return; }
+    if ('bysize' in t.dataset) { openBySize(); return; }
     if ('close' in t.dataset) { closeSheet(); return; }
     if (t.dataset.mag) { P().mag = num(t.dataset.mag); save(); closeSheet(); render(); }
-    else if (t.dataset.prof) { S.activeId = t.dataset.prof; save(); closeSheet(); render(); }
-    else if (t.dataset.go) { closeSheet(); showTab(t.dataset.go); }
-    else if (t.dataset.animal) { S.target.animalId = t.dataset.animal; save(); closeSheet(); renderStrip(); renderShoot(); }
+    else if (t.dataset.animal) { S.target.animalId = t.dataset.animal; save(); closeSheet(); renderStrip(); render(); }
     else if (t.dataset.dim) { sizeDim = t.dataset.dim; openBySize(); }
     else if (t.dataset.sz) { sizeMarks = Math.max(0.2, Math.min(12, Math.round((sizeMarks + num(t.dataset.sz)) * 10) / 10)); refreshBySize(); }
     else if ('usesize' in t.dataset && t.dataset.usesize) { setRange(num(t.dataset.usesize), 'size'); closeSheet(); }
@@ -1047,38 +1118,19 @@ function bind() {
   $('strip').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.act === 'guide') { openGuide(); return; }
-    S.target.animalId = b.dataset.animal; S.zoomPref = null; save(); renderStrip(); renderShoot();
+    S.target.animalId = b.dataset.animal; S.zoomPref = null; save(); renderStrip(); render();
   });
-  document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => { S.target.zone = b.dataset.zone; S.zoomPref = null; save(); renderShoot(); }));
-  document.querySelectorAll('[data-pose]').forEach(b => b.addEventListener('click', () => { S.target.pose = b.dataset.pose; save(); renderShoot(); }));
-  $('rangeBtn').addEventListener('click', openKeypad);
-  $('bySizeBtn').addEventListener('click', openBySize);
-  $('adjRow').addEventListener('click', e => {
-    const b = e.target.closest('[data-adj]'); if (!b) return;
-    if (b.dataset.adj === 'focus') openFocusSheet(); else if (b.dataset.adj === 'wind') openWindSheet(); else openSlopeSheet();
-  });
+  document.querySelectorAll('[data-zone]').forEach(b => b.addEventListener('click', () => { S.target.zone = b.dataset.zone; S.zoomPref = null; save(); render(); }));
+  document.querySelectorAll('[data-pose]').forEach(b => b.addEventListener('click', () => { S.target.pose = b.dataset.pose; save(); render(); }));
   $('faces').addEventListener('click', e => { const b = e.target.closest('[data-face]'); if (!b) return; S.tface = b.dataset.face; S.tZoomPref = null; save(); render(); });
-  document.querySelectorAll('[data-aimmode]').forEach(b => b.addEventListener('click', () => { S.aimMode = b.dataset.aimmode; save(); render(); }));
   $('tZoomBtn').addEventListener('click', () => { S.tZoomPref = !tLastZoom; save(); render(); });
-  $('tSteps').addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const a = b.dataset.act;
-    if (a === 'magdn') stepMag(-1); else if (a === 'magup') stepMag(1); else if (a === 'focus') openFocusSheet(); else if (a === 'wind') openWindSheet();
-  });
-  document.querySelectorAll('.step[data-step]').forEach(b => b.addEventListener('click', () => setRange(Math.round(S.range) + num(b.dataset.step), 'rf')));
-  $('quick').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.act === 'bysize') { openBySize(); return; }
-    setRange(num(b.dataset.r), 'rf');
-  });
-  $('zoomBtn').addEventListener('click', () => { S.zoomPref = !lastZoom; save(); renderShoot(); });
-  $('details').addEventListener('click', e => { const t = e.target.closest('button'); if (t && t.dataset.go) showTab(t.dataset.go); });
+  $('zoomBtn').addEventListener('click', () => { S.zoomPref = !lastZoom; save(); render(); });
   $('installBar').addEventListener('click', e => {
     const t = e.target.closest('button'); if (!t) return;
     if (t.id === 'installBtn') doInstall();
     else if (t.id === 'installLater') { S.installDismissed = true; save(); renderInstallBar(); }
   });
-  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (tab === 'shoot') renderShoot(); }, 120); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (tab === 'shoot' || tab === 'check') render(); }, 120); });
   for (const [id, k] of [['chFrom', 'from'], ['chTo', 'to'], ['chStep', 'step']]) {
     $(id).addEventListener('change', () => { const v = num($(id).value); if (v > 0) { S.chart[k] = v; save(); renderChart(); } });
   }
@@ -1106,35 +1158,19 @@ function bind() {
     if (c.pMode === 'station') c.pPa = a.pPa;
     save(); renderWeather();
   }));
-  $('windSpd').addEventListener('input', () => {
-    const v = num($('windSpd').value); if (!(v >= 0)) return;
-    S.cond.windSpeed = S.units.wind === 'kmh' ? v / 3.6 : S.units.wind === 'mph' ? v / 2.23694 : v; save(); $('condStrip').innerHTML = condText();
-  });
-  $('windUnit').addEventListener('change', () => { S.units.wind = $('windUnit').value; save(); renderWeather(); });
-  $('clock').addEventListener('click', e => { const b = e.target.closest('button[data-clock]'); if (b) { S.cond.windClock = num(b.dataset.clock); save(); renderClock(); $('condStrip').innerHTML = condText(); } });
-  $('wxWind').addEventListener('click', e => { if (e.target.id === 'useWxWind' && S.cond.wx) { S.cond.windSpeed = S.cond.wx.windSpeed; save(); renderWeather(); } });
+  $('wxWind').addEventListener('click', e => { if (e.target.id === 'useWxWind' && S.cond.wx) { S.cond.windSpeed = S.cond.wx.windSpeed; save(); render(); } });
   $('wxWind').addEventListener('change', e => {
     if (e.target.id === 'shootDir' && S.cond.wx) {
       const d = num(e.target.value); if (!Number.isFinite(d)) return;
       S.cond.shootDir = d;
       const rel = ((S.cond.wx.windFromDeg - d) % 360 + 360) % 360;
       S.cond.windClock = Math.round(rel / 30) % 12;
-      save(); renderWeather();
+      save(); render();
     }
   });
-  $('angle').addEventListener('input', () => {
-    const v = num($('angle').value);
-    if (!Number.isFinite(v) || Math.abs(v) > 60) return;
-    if (v < 0) S.cond.slopeDir = -1;
-    S.cond.angleDeg = (S.cond.slopeDir || 1) * Math.abs(v); save(); $('condStrip').innerHTML = condText();
-  });
-  document.querySelectorAll('[data-slope]').forEach(b => b.addEventListener('click', () => {
-    S.cond.slopeDir = num(b.dataset.slope); S.cond.angleDeg = S.cond.slopeDir * Math.abs(S.cond.angleDeg || 0); save(); renderWeather();
-  }));
-  $('tiltBtn').addEventListener('click', () => measureTilt());
   const pNum = (id, fn, after) => $(id).addEventListener('input', () => { const v = num($(id).value); if (Number.isFinite(v)) { fn(P(), v); save(); if (after) after(); } });
   $('profSel').addEventListener('change', () => { S.activeId = $('profSel').value; save(); renderSetup(); });
-  $('profName').addEventListener('input', () => { P().name = $('profName').value.slice(0, 40) || 'Profile'; save(); renderHeader(); });
+  $('profName').addEventListener('input', () => { P().name = $('profName').value.slice(0, 40) || 'Profile'; save(); });
   $('profNew').addEventListener('click', () => { const p = { ...clone(DEFAULT_PROFILE), id: uid(), name: 'New profile', groups: [] }; S.profiles.push(p); S.activeId = p.id; save(); renderSetup(); });
   $('profDup').addEventListener('click', () => { const p = { ...clone(P()), id: uid() }; p.name = (p.name + ' copy').slice(0, 40); S.profiles.push(p); S.activeId = p.id; save(); renderSetup(); });
   $('profDel').addEventListener('click', () => {
@@ -1153,7 +1189,6 @@ function bind() {
     p.v0 = Math.round(Math.sqrt(2 * p.rifleEnergyJ / (pr.gr * B.GRAIN_KG)) * 10) / 10; p.speedTrued = false; save(); renderSetup();
   });
   $('scopeSel').addEventListener('change', () => { const p = P(); p.scopeId = $('scopeSel').value; p.calMag = null; const sc = scopeOf(p); p.mag = Math.max(sc.min, Math.min(sc.max, p.mag)); save(); renderSetup(); });
-  pNum('magIn', (p, v) => { const sc = scopeOf(p); if (v >= sc.min && v <= sc.max) p.mag = v; }, renderHeader);
   pNum('calMag', (p, v) => { if (v > 0 && v <= 60) p.calMag = v; });
   pNum('sh', (p, v) => { if (v >= 0 && v < 20) p.sightHeightCm = v; });
   pNum('zero', (p, v) => { if (v >= 2 && v < 300) p.zeroM = v; });
@@ -1231,7 +1266,7 @@ function bind() {
     const t = e.target.closest('[data-gdel]'); if (!t) return;
     const p = P(); p.groups.splice(num(t.dataset.gdel), 1); save(); renderCheck();
   });
-  ['tvR', 'tvCm', 'tvHold', 'tvDir'].forEach(id => $(id).addEventListener(id === 'tvDir' ? 'change' : 'input', renderTrue));
+  ['tvR', 'tvCm', 'tvHold', 'tvDir', 'tvTurret'].forEach(id => $(id).addEventListener(id === 'tvDir' ? 'change' : 'input', () => { if (id === 'tvTurret') tvTurretTouched = true; renderTrue(); }));
   document.querySelectorAll('[data-tvmode]').forEach(b => b.addEventListener('click', () => { S.tvMode = b.dataset.tvmode; save(); renderCheck(); }));
   $('tvOut').addEventListener('click', e => {
     const t = e.target.closest('#tvApply'); if (!t) return;
@@ -1261,6 +1296,7 @@ function bind() {
 // ---------------- start ----------------
 applyTheme();
 hydrateIcons();
+buildInputs();
 bind();
 renderStrip();
 showTab(tab, false);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T09:58:35+00:00",
+  "generatedAt": "2026-12-16T04:12:32+00:00",
   "title": "Design System: Holdover",
   "extensions": {
     "colorMeta": {
@@ -327,15 +327,27 @@
       },
       "numeral": {
         "displayName": "Range numeral",
-        "purpose": "The distance in the docked range panel."
+        "purpose": "The distance at the top of the Shot Inputs."
       },
       "headline": {
         "displayName": "Headline",
         "purpose": "Card and sheet titles."
       },
+      "value": {
+        "displayName": "Value",
+        "purpose": "Dial values, side-focus marks, Set-up List values, the fine offset."
+      },
       "body": {
         "displayName": "Body",
-        "purpose": "Running text and the hold line."
+        "purpose": "Running text and fields."
+      },
+      "hold": {
+        "displayName": "Hold line",
+        "purpose": "The hold line and the turret line under the aim point."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Button labels, quick distances, context rows."
       },
       "label": {
         "displayName": "Label",
@@ -343,7 +355,15 @@
       },
       "caption": {
         "displayName": "Plate caption",
-        "purpose": "Plate corner labels, pill sub-lines, tab labels."
+        "purpose": "Plate corner labels, dial captions, the range source line."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Pill sub-lines and tab labels; the floor of the type ramp."
+      },
+      "fine": {
+        "displayName": "Fine",
+        "purpose": "The fine offset under a long aim-point name, the wind-clock centre, group figures."
       }
     },
     "shadows": [
@@ -438,9 +458,33 @@
       "name": "Range Value",
       "kind": "custom",
       "refersTo": "range-value",
-      "description": "The rangefinder distance in the docked panel; tap for the keypad.",
-      "html": "<button class=\"ds-range\"><em>Range</em><b>37</b><span>m</span></button>",
-      "css": ".ds-range { height: 50px; min-width: 150px; display: inline-flex; align-items: baseline; justify-content: center; gap: 6px; border: 0; border-radius: 14px; background: #34483A; color: #F5F3EB; font-family: 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-range em { font-style: normal; font-size: 12px; font-weight: 700; opacity: .8; align-self: center; } .ds-range b { font-size: 36px; line-height: 50px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } .ds-range span { font-size: 18px; font-weight: 700; opacity: .85; } .ds-range:active { transform: scale(0.98); }"
+      "description": "The rangefinder distance at the top of the Shot Inputs, its source over the number; tap for the keypad.",
+      "html": "<button class=\"ds-range\"><em>Range</em><span class=\"ds-rv\"><b>37</b><span>m</span></span></button>",
+      "css": ".ds-range { height: 50px; min-width: 120px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 6px; border: 0; border-radius: 12px; background: #34483A; color: #F5F3EB; line-height: 1; font-family: 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-range em { font-style: normal; font-size: 13px; font-weight: 700; opacity: .85; line-height: 1.1; } .ds-rv { display: flex; align-items: baseline; gap: 3px; } .ds-range b { font-size: 33px; line-height: 1; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; } .ds-rv span { font-size: 16px; font-weight: 700; opacity: .85; } .ds-range:active { transform: scale(0.98); }"
+    },
+    {
+      "name": "Shot Dial",
+      "kind": "custom",
+      "refersTo": "dial-value",
+      "description": "Power, turret, wind or slope: steppers either side of a value that opens its sheet; a turret off zero turns sand.",
+      "html": "<div class=\"ds-dial\"><button aria-label=\"Less\"><svg viewBox=\"0 0 256 256\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z\"/></svg></button><button class=\"ds-dval\"><span>Power</span><b>10×</b></button><button aria-label=\"More\"><svg viewBox=\"0 0 256 256\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/></svg></button></div> <div class=\"ds-dial ds-set\"><button aria-label=\"Down\"><svg viewBox=\"0 0 256 256\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z\"/></svg></button><button class=\"ds-dval\"><span>Turret</span><b>6 up</b></button><button aria-label=\"Up\"><svg viewBox=\"0 0 256 256\" width=\"20\" height=\"20\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/></svg></button></div>",
+      "css": ".ds-dial { display: inline-grid; grid-template-columns: 42px 110px 42px; gap: 4px; height: 46px; margin: 0 6px 6px 0; } .ds-dial > button { display: grid; place-items: center; padding: 0; border-radius: 12px; border: 1px solid #DAD5C6; background: #FBFAF6; color: #2C3D31; font-family: 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-dial > button.ds-dval { border: 0; background: #ECE5D4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.1; } .ds-dval span { font-size: 13px; font-weight: 700; color: #4E654C; } .ds-dval b { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: #2C3D31; } .ds-set > button.ds-dval { background: #D6C8A9; } .ds-set .ds-dval span { color: #2C3D31; } .ds-dial > button:active { transform: scale(0.97); } .ds-dial > button:focus-visible { outline: 2.5px solid #34483A; outline-offset: 2px; }"
+    },
+    {
+      "name": "Turret Line",
+      "kind": "custom",
+      "refersTo": "button-secondary",
+      "description": "Under the hold line: the clicks that would centre the hold, with a one-tap Dialled.",
+      "html": "<div class=\"ds-tline\"><span>Or dial <b>6 up</b></span><button>Dialled</button></div>",
+      "css": ".ds-tline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; max-width: 340px; font: 400 16px/1.25 'Libre Franklin', system-ui, sans-serif; color: #4E654C; } .ds-tline b { color: #2C3D31; font-weight: 800; } .ds-tline button { min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; color: #2C3D31; font: 700 15px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-tline button:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Set-up List",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Target: the shot set up in order, a value and its explanation per row, the action on the right.",
+      "html": "<dl class=\"ds-set-list\"><div><dt>Turret</dt><dd>On zero<small>Dial 1 down for a centre hold</small></dd><button>Dialled</button></div><div><dt>Aim</dt><dd>Centre on the bull</dd></div></dl>",
+      "css": ".ds-set-list { margin: 0; max-width: 360px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-set-list > div { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 10px 2px; } .ds-set-list > div + div { border-top: 1px solid #DAD5C6; } .ds-set-list dt { font-size: 14px; font-weight: 700; color: #4E654C; align-self: start; padding-top: 3px; } .ds-set-list dd { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: #2C3D31; line-height: 1.2; } .ds-set-list dd small { display: block; font-size: 14px; font-weight: 500; color: #4E654C; letter-spacing: 0; line-height: 1.35; margin-top: 2px; } .ds-set-list button { min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; color: #2C3D31; font: 700 15px 'Libre Franklin', system-ui, sans-serif; }"
     },
     {
       "name": "Text Field",
@@ -463,19 +507,19 @@
       "kind": "nav",
       "refersTo": "card",
       "description": "Five tabs fixed to the bottom.",
-      "html": "<nav class=\"ds-tabs\"><button class=\"ds-on\">Shoot</button><button>Chart</button><button>Weather</button><button>Setup</button><button>Check</button></nav>",
-      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: #F5F3EB; border-top: 1px solid #DAD5C6; padding: 4px 6px; } .ds-tabs button { border: 0; background: none; min-height: 49px; font: 700 12px 'Libre Franklin', system-ui, sans-serif; color: #4E654C; border-radius: 10px; } .ds-tabs button.ds-on { color: #2C3D31; background: #E3D9C1; }"
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-on\">Hunt</button><button>Target</button><button>Chart</button><button>Weather</button><button>Setup</button></nav>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: #F5F3EB; border-top: 1px solid #DAD5C6; padding: 4px 6px; } .ds-tabs button { border: 0; background: none; min-height: 46px; font: 700 12px 'Libre Franklin', system-ui, sans-serif; color: #4E654C; border-radius: 10px; } .ds-tabs button.ds-on { color: #2C3D31; background: #E3D9C1; }"
     }
   ],
   "narrative": {
     "northStar": "The Field-Guide Plate",
-    "overview": "Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.\n\nIt is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large: one heavy answer at the top, the plate in the middle, the range control docked under the thumb. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, brick only for Pass.\n\nThe world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.",
+    "overview": "Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.\n\nIt is a working instrument used one-handed in bright sun and at dusk, so density stays moderate and type stays large. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for a turret that is dialled, brick only for Pass.\n\nThe world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.",
     "keyCharacteristics": [
       "Ivory plate paper under forest ink; sand as the mount and the selection.",
       "True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals.",
       "One workhorse grotesque (Libre Franklin) with tabular, lining figures for every measurement.",
       "Flat, tonal layering; one soft shadow for things that slide over the page.",
-      "Phone-first: the whole answer, the plate and the range control fit a 360 x 720 screen.",
+      "Top to bottom: inputs first, the answer straight under them, the plate last; nothing docked over the content but the tab bar, all inside a 360 x 720 screen.",
       "Forest night: the same palette inverted for low light, sand becoming the accent."
     ],
     "rules": [
@@ -506,20 +550,23 @@
       }
     ],
     "dos": [
-      "Do keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill in the first glance, above the plate.",
-      "Do size the plate to the viewport height so the whole circle shows above the docked range panel on a 360 x 720 phone.",
+      "Do order every view as the shot is set up: animal, distance and side focus, power and turret, wind and slope, then the answer, then the plate.",
+      "Do keep the aim point (display, clamp 38 to 46 px, weight 800) and the verdict pill straight under the inputs, above the plate.",
+      "Do size the plate to the viewport height so the whole circle shows above the tab bar on a 360 x 720 phone, and keep the answer row at a fixed minimum height so the plate never jumps.",
+      "Do count every hold, the chart and truing from where the turret is, show a turret off zero in sand, and offer the one-tap Dialled and Back to zero.",
       "Do label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).",
       "Do give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.",
-      "Do keep touch targets at 44 px or more for anything used in the field (chips, toggles, steppers, keypad keys).",
+      "Do keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).",
       "Do write the hold as the reticle feature first (\"2nd dot\", \"1½ bar\") and the offset second (\"0.2 higher\")."
     ],
     "donts": [
+      "Don't scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.",
       "Don't use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.",
       "Don't use red for anything but Pass, and don't fill warnings with the Pass wash.",
       "Don't use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.",
       "Don't draw animals from stacked geometric primitives; use the silhouettes or a single organic outline.",
       "Don't let the plate's labels or the scale bar run over the scope ring; keep them inside the mount's corners.",
-      "Don't add slow, bouncy or decorative motion; nothing on the Shoot tab moves except in answer to the hunter's input."
+      "Don't add slow, bouncy or decorative motion; nothing on the Hunt view moves except in answer to the hunter's input."
     ]
   }
 }

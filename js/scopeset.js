@@ -15,6 +15,26 @@ export function dialClicks(holdMrad, windMrad, clickMrad) {
   return { up, right, text: parts.join(', ') };
 }
 
+// The elevation turret, counted in clicks up from the zero (negative = down). Once it is off zero,
+// every hold on the reticle counts from where it is set, not from the zero.
+export function turretText(t) { return t === 0 ? 'zero' : `${Math.abs(t)} ${t > 0 ? 'up' : 'down'}`; }
+
+// What to do with the turret, now on t clicks, to hold the crosshair centre (need clicks from the zero).
+export function turretMove(t, need) {
+  const d = need - t;
+  if (d === 0) return '';
+  if (t === 0) return `dial ${turretText(need)}`;
+  if (need === 0) return 'back to zero';
+  const more = Math.sign(d) === Math.sign(t) ? 'more ' : '';
+  return `dial ${Math.abs(d)} ${more}${d > 0 ? 'up' : 'down'}`;
+}
+
+// The hold left after the turret: in mrad, and in cm at R metres (positive = aim higher).
+export function holdAfterTurret(holdMrad, turretClicks, clickMrad, R) {
+  const mrad = holdMrad - turretClicks * clickMrad;
+  return { mrad, cm: 100 * R * Math.tan(mrad / 1000) };
+}
+
 // The user's own wheel marks, one per line: "distance in metres = what the wheel reads", e.g. "30 = 33".
 // Any two numbers on a line work ("30 33", "30: 33", "30m -> 33").
 export function parseFocusMarks(text) {

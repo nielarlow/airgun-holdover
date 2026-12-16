@@ -4,7 +4,9 @@ An offline phone app (Android APK, or a web app on Android and iPhone) that turn
 the hold on a **Hawke AMX reticle** at your magnification, plus centimetres, energy, wind and slope corrections.
 Version 2 draws the animal you are after on the reticle at its true size, says **take it or pass** for its
 head or heart-lung zone, can estimate the range from the animal's size in the scope, and measures your
-groups from a photo of a printed target.
+groups from a photo of a printed target. Version 2.2 reads from the top down, in the order you set up a
+shot, and has a quick turret setting: dial 10 clicks up, set the turret to 10, and every hold counts from
+there.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
@@ -36,42 +38,58 @@ Either way: Setup → Back up now and then. Only "Get weather here" needs the in
 
 ## Using it
 
+Every view reads from the top down, in the order you set up a shot: the animal, the distance and side
+focus, power and turret, wind and slope, then the answer and the picture. Only the tabs stay fixed on
+the screen.
+
 - **Hunt** (quick answers in the field): pick the animal in the strip (or "Aim ring only"), the kill zone
-  (head or heart-lung) and how it stands (side-on or facing), then set the distance (−/+, tap the number for
-  a keypad, or **By size**: count how many marks the animal covers). The big words are the AMX point to put
-  on the kill zone, under them the hold in marks and centimetres and the clicks if you would rather dial.
-  The pill says **Take it** or **Pass** with the share of shots that would land in the kill zone and, on a
-  pass, the distance it becomes fine. The picture is your AMX reticle at the power in the top bar, with the
-  animal to scale where the hold puts it; small kill zones zoom the centre automatically. Three tiles under
-  the distance adjust things in one tap: **Side focus** (the wheel setting for this distance, and *teach it
-  your wheel*: focus on something at the set distance and save what the wheel reads; two or more saved
-  distances give an exact setting for every distance), **Wind** (speed and clock direction) and **Slope**.
-- **Target** (calm paper shooting at known distances): pick the paper (the printable Holdover target, or a
-  25, 50 or 100 mm bull) and **Dial the turret** or **Hold on the reticle**. The paper is drawn on your
-  reticle true size, with the ring that holds 80 % of your shots, and the shot is set up step by step:
-  power, side focus, elevation (clicks from your zero, or the hold), wind, and where to aim. Below that:
-  print the measuring target, **measure a group** from a photo (drag the four dots onto the corner markers,
-  tap each hole; the app straightens the photo so the group comes out in real millimetres), true the speed
-  from a group, check the reticle at your power and measure the scope height.
-- **Chart**: holds, clicks and side-focus settings for set distances, and the distance at which each AMX
-  mark is on (like Hawke's booklet charts, but for your rifle).
-- **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and wind; or GPS altitude with
-  no signal; or type it in. Wind by clock face (12 = from the target). Slope by rangefinder angle or the
-  phone's tilt sensor.
-- **Setup**: rifle speed, scope, scope height, zero, side-focus wheel, pellet or slug, how strict take it or
-  pass is, every animal's size, kill zones and minimum energy, theme, profiles, backup.
+  (head or heart-lung) and how it stands (side-on or facing). Then the inputs, each with − and + for a
+  quick change and a tap on the value for more: the **distance** (tap it for a keypad; with no reading,
+  *range it by size*: count how many marks the animal covers) with the **side focus** setting beside it,
+  **power** and **turret**, **wind** (speed and clock direction) and **slope** (rangefinder angle or the
+  phone's tilt). Straight under them, the big words are the AMX point to put on the kill zone, then the
+  hold in marks and centimetres, then the turret line ("Or dial 6 up" with a **Dialled** button). The pill
+  says **Take it** or **Pass** with the share of shots that would land in the kill zone and, on a pass,
+  the distance it becomes fine. The picture is your AMX reticle at that power, with the animal to scale
+  where the hold puts it; small kill zones zoom the centre automatically. Below it: energy, speed, holds
+  at other powers, and the profile and weather the answer was worked out for.
+- **Quick turret adjustment**: when you dial clicks on the turret (say 10 up), set the **Turret** input
+  to the same: − and +, presets from 5 to 40 clicks, or **Dialled** for exactly the clicks this distance
+  needs. From then on every hold, the picture, the chart, the target view and truing count from where the
+  turret is, and the turret value turns sand so you can't forget it. Tap **Back to zero** when you turn
+  the turret back.
+- **Side focus**: the wheel setting for this distance. *Teach it your wheel*: focus on something at the
+  set distance and save what the wheel reads; two or more saved distances give an exact setting for every
+  distance.
+- **Target** (calm paper shooting at known distances): pick the paper (the printable Holdover target, or
+  a 25, 50 or 100 mm bull), then the same inputs with eight quick distances, then the set-up list:
+  turret (on zero, or the clicks for a centre hold), where to aim, wind, and how big your group should
+  be. The paper is drawn on your reticle true size, with the ring that holds 80 % of your shots. Below
+  that: print the measuring target, **measure a group** from a photo (drag the four dots onto the corner
+  markers, tap each hole; the app straightens the photo so the group comes out in real millimetres), true
+  the trajectory from a group (tell it how many clicks the turret was on), check the reticle at your
+  power and measure the scope height.
+- **Chart**: holds, clicks and side-focus settings for set distances (counted from the turret when it is
+  off zero), and the distance at which each AMX mark is on (like Hawke's booklet charts, but for your
+  rifle).
+- **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and a wind forecast you can
+  use for the shot; or GPS altitude with no signal; or type it in. Wind is set by clock face (12 = from
+  the target).
+- **Setup**, top to bottom: profile, rifle speed, pellet or slug, scope (zero, scope height, side-focus
+  wheel), how strict take it or pass is, every animal's size, kill zones and minimum energy, theme,
+  backup.
 
 ## Before trusting it on game
 
 Three inputs are estimates until you check them:
 
 1. **Muzzle speed** (275 m/s with JSB Exact Jumbo 15.89 gr ≈ Gamo's 40 J rating). Without a
-   chronograph, shoot a group at 45-55 m and let Check → "True the trajectory" set the speed.
-2. **Scope height** (5.0 cm default). Measure it (Check tab).
+   chronograph, shoot a group at 45-55 m and let Target → "True the trajectory from a group" set the speed.
+2. **Scope height** (5.0 cm default). Measure it (Target view).
 3. **Reticle at your magnification**: the AMX dots are 1 mrad apart only at exactly 10×. Check the
-   power you hunt at (Check tab).
+   power you hunt at (Target view).
 4. **Your spread** (0.28 mrad, about a 2.5 cm five-shot group at 30 m from a field position). Measure a
-   few groups (Check tab); take it or pass also allows for ±1 m/s of wind you misjudged, ±0.5 m of range
+   few groups (Target view); take it or pass also allows for ±1 m/s of wind you misjudged, ±0.5 m of range
    (12 % when ranged by size) and ±4 m/s of shot-to-shot speed, all editable in Setup.
 
 **Vervet monkeys** are protected wildlife in South Africa: killing a damage-causing vervet needs a permit
@@ -93,7 +111,7 @@ from the provincial conservation authority, which can also set the method. Check
   measured value.
 - Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
 
-## Validation (`npm test`, 933 checks)
+## Validation (`npm test`, 977 checks)
 
 | Check | Result |
 |---|---|
@@ -102,6 +120,7 @@ from the provincial conservation authority, which can also set the method. Check
 | Hawke AMX reticle booklet (13220), 4 published holdover charts (.22 and .177, 16 J and 12 ft-lb) | every AMX aim-point distance within the charts' 1 m / 1 yd rounding with GA (G1 cannot match) |
 | PelletArc web calculator (GA), its default example to 35 m | drop within 0.05 cm, hold within 0.01 mil; its speeds run 0.5-1.5 m/s lower |
 | Truing round trips, wind symmetry, lag rule, reticle maths, wording and signs | pass |
+| Turret: holds after dialling, clicks to centre, wording, solver end-to-end at 10-60 m | pass |
 | Take it or pass: hit probability against Monte Carlo, ellipse sizes, spread model, range by size | pass |
 | Group measuring: homography round trips, straightening, group size and spread | pass; an end-to-end run on a synthetic, perspective-warped photo put every hole within 0.15 mm |
 

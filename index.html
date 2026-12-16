@@ -18,16 +18,8 @@
 </head>
 <body class="shoot">
 <div id="app">
-  <header id="top">
-    <button id="profileBtn" class="profilebtn" type="button" aria-label="Switch profile"><span id="profileName">Profile</span><i data-icon="caret-down"></i></button>
-    <div class="magbox" role="group" aria-label="Magnification">
-      <button class="iconbtn" id="magDown" type="button" aria-label="Lower magnification"><i data-icon="minus"></i></button>
-      <button class="magval" id="magBtn" type="button" aria-label="Choose magnification"><span id="magVal">10</span>×</button>
-      <button class="iconbtn" id="magUp" type="button" aria-label="Raise magnification"><i data-icon="plus"></i></button>
-    </div>
-  </header>
-
   <main id="views">
+    <!-- Hunt: one column, top to bottom. What it is, how far, how the scope is set, the air, then the answer and the picture. -->
     <section id="v-shoot" class="view active" aria-label="Hunt">
       <div id="installBar" class="banner info" hidden></div>
       <div class="targetbar"><div class="strip" id="strip" role="radiogroup" aria-label="Animal"></div></div>
@@ -41,6 +33,7 @@
           <button type="button" data-pose="front" role="radio">Facing</button>
         </div>
       </div>
+      <div class="inputs" id="huntInputs" data-kind="hunt"></div>
       <div id="answer" class="answer" aria-live="polite"></div>
       <div class="plate" id="plate">
         <div class="reticle" id="reticleBox"></div>
@@ -48,13 +41,83 @@
         <div class="pl pl-tr" id="plSpread"></div>
         <div class="pl pl-br" id="plScale"></div>
         <button class="pl pl-bl zoomfab" id="zoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"><i data-icon="magnifying-glass-plus"></i></button>
-        <span class="zoomtag" id="zoomTag" hidden></span>
       </div>
       <div id="details"></div>
+    </section>
 
+    <!-- Target: the same order for paper at a known distance, then the shot set up step by step, the picture, and the paper tools. -->
+    <section id="v-check" class="view" aria-label="Target">
+      <div class="targetbar"><div class="strip" id="faces" role="radiogroup" aria-label="Paper target"></div></div>
+      <div class="inputs" id="targetInputs" data-kind="target"></div>
+      <h2 class="seth">Set up the shot</h2>
+      <dl class="setlist" id="tSet" aria-live="polite"></dl>
+      <div class="plate" id="tPlate">
+        <div class="reticle" id="tReticleBox"></div>
+        <div class="pl pl-tl" id="tZone"></div>
+        <div class="pl pl-tr" id="tSpread"></div>
+        <div class="pl pl-br" id="tScale"></div>
+        <button class="pl pl-bl zoomfab" id="tZoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"></button>
+      </div>
+      <div class="card">
+        <h2>Measure the group</h2>
+        <p class="sub">Print the measuring target, shoot a group at a measured distance, photograph it straight on, then mark the four corner markers and tap each shot. The app straightens the photo, so the sizes come out in real millimetres.</p>
+        <div class="btnrow">
+          <button class="btn" id="printTarget" type="button"><i data-icon="printer"></i>Print a measuring target</button>
+          <button class="btn primary" id="measureBtn" type="button"><i data-icon="camera"></i>Measure a group</button>
+        </div>
+        <div id="groupsList" class="out"></div>
+      </div>
+      <div class="card" id="trueCard">
+        <h2>True the trajectory from a group</h2>
+        <p class="sub">Shoot a group at a measured 40 to 60 m, then enter how the turret was set, where you held, and how far the middle of the group is from the bull.</p>
+        <div class="row2">
+          <label>Distance (m)<input id="tvR" type="text" inputmode="decimal" value="45"></label>
+          <label>Turret (clicks up)<input id="tvTurret" type="text" inputmode="text" value="0"></label>
+        </div>
+        <div class="row2">
+          <label id="tvHoldLbl">Held (marks below centre)<input id="tvHold" type="text" inputmode="decimal" value="0"></label>
+          <label>Group centre (cm)<input id="tvCm" type="text" inputmode="decimal"></label>
+        </div>
+        <label>Group was<select id="tvDir"><option value="-1">below the bull</option><option value="1">above the bull</option></select></label>
+        <div class="segline" role="radiogroup" aria-label="What to adjust">
+          <button type="button" data-tvmode="v" role="radio">Adjust speed (no chrono)</button>
+          <button type="button" data-tvmode="bc" role="radio">Adjust BC (chrono speed)</button>
+        </div>
+        <div id="tvOut" class="out"></div>
+      </div>
+      <div class="card">
+        <h2>Check the reticle at your power</h2>
+        <p class="sub">On a second-focal-plane scope the marks equal 1 mrad only at exactly 10×. Tape a ruler to a target at a measured distance, put the crosshair centre on one end and read where a mark falls.</p>
+        <div class="row2">
+          <label>Distance (m)<input id="rcR" type="text" inputmode="decimal" value="20"></label>
+          <label>Power (×)<input id="rcMag" type="text" inputmode="decimal"></label>
+        </div>
+        <div class="row2">
+          <label>Marks spanned<input id="rcMarks" type="text" inputmode="decimal" value="4"></label>
+          <label>Measured (cm)<input id="rcCm" type="text" inputmode="decimal"></label>
+        </div>
+        <div id="rcOut" class="out"></div>
+      </div>
+      <div class="card">
+        <h2>Measure the scope height</h2>
+        <p class="sub">From the centre of the bore to the centre of the scope. It sets most of the hold inside 20 m.</p>
+        <div class="row3">
+          <label>Top of scope tube to bottom of barrel (mm)<input id="shTotal" type="text" inputmode="decimal"></label>
+          <label>Scope tube Ø (mm)<input id="shTube" type="text" inputmode="decimal" value="30"></label>
+          <label>Barrel or shroud Ø (mm)<input id="shBarrel" type="text" inputmode="decimal"></label>
+        </div>
+        <div id="shOut" class="out"></div>
+      </div>
+      <div class="card">
+        <details>
+          <summary>A paper session, start to finish<i data-icon="caret-down"></i></summary>
+          <ol class="steps" id="checkSteps"></ol>
+        </details>
+      </div>
     </section>
 
     <section id="v-chart" class="view" aria-label="Holdover chart">
+      <div class="inputs" id="chartInputs" data-kind="chart"></div>
       <div class="card">
         <h2>Holdover chart</h2>
         <p class="sub" id="chartSub"></p>
@@ -65,7 +128,7 @@
         </div>
       </div>
       <div class="card tablecard"><div class="scroll"><table id="chartTable"></table></div>
-        <p class="note">Hold: AMX marks at the power shown; down means the target sits below centre. cm: how far to aim above (+) or below (−) the point you want to hit. Shot: take it or pass for the animal and zone picked on the Shoot tab.</p>
+        <p class="note" id="chartNote"></p>
       </div>
       <div class="card">
         <h2>Where each AMX mark is on</h2>
@@ -75,8 +138,8 @@
       <div class="card noprint"><button class="btn" id="printBtn" type="button"><i data-icon="printer"></i>Print or save as PDF</button></div>
     </section>
 
-    <section id="v-weather" class="view" aria-label="Weather, wind and slope">
-      <button id="condStrip" class="condstrip" type="button" aria-label="Current conditions"></button>
+    <section id="v-weather" class="view" aria-label="Weather">
+      <p id="condStrip" class="condstrip"></p>
       <div class="card">
         <h2>Weather</h2>
         <div class="btnrow">
@@ -100,26 +163,8 @@
         <p class="sub" id="densityNote"></p>
       </div>
       <div class="card">
-        <h2>Wind</h2>
-        <div class="row2">
-          <label>Wind speed<input id="windSpd" type="text" inputmode="decimal"></label>
-          <label>Unit<select id="windUnit"><option value="ms">m/s</option><option value="kmh">km/h</option><option value="mph">mph</option></select></label>
-        </div>
-        <p class="sub" style="margin-top:12px">Wind comes from: tap the clock, 12 is from the target</p>
-        <div class="clock" id="clock" role="radiogroup" aria-label="Wind direction"></div>
+        <h2>Wind forecast</h2>
         <div id="wxWind" class="sub"></div>
-      </div>
-      <div class="card">
-        <h2>Uphill or downhill</h2>
-        <div class="row2">
-          <label>Angle (°)<input id="angle" type="text" inputmode="decimal"></label>
-          <div style="display:flex;align-items:flex-end"><button class="btn" id="tiltBtn" type="button" style="width:100%"><i data-icon="mountains"></i>Measure</button></div>
-        </div>
-        <div class="segline" role="radiogroup" aria-label="Uphill or downhill">
-          <button type="button" data-slope="1" role="radio">Uphill</button>
-          <button type="button" data-slope="-1" role="radio">Downhill</button>
-        </div>
-        <p class="sub" id="tiltStatus">Use your rangefinder's angle, or lay the phone flat on the scope, screen up, top edge toward the target, and tap Measure. Enter the line-of-sight distance, not the rangefinder's horizontal distance.</p>
       </div>
     </section>
 
@@ -148,33 +193,6 @@
         <button class="btn" id="v0FromJ" type="button">Estimate speed from rated energy</button>
       </div>
       <div class="card">
-        <h2>Scope</h2>
-        <label>Scope<select id="scopeSel"></select></label>
-        <div class="row2">
-          <label>Usual power (×)<input id="magIn" type="text" inputmode="decimal"></label>
-          <label>Reticle true at (×)<input id="calMag" type="text" inputmode="decimal"></label>
-        </div>
-        <div class="row2">
-          <label>Scope height (cm)<input id="sh" type="text" inputmode="decimal"></label>
-          <label>Zero distance (m)<input id="zero" type="text" inputmode="decimal"></label>
-        </div>
-        <label class="check"><input id="shMeasured" type="checkbox"> Scope height is measured</label>
-        <p class="sub" id="scopeNote"></p>
-        <label>Side-focus wheel marked in<select id="sfUnit"><option value="yd">yards (as printed on the Airmax wheel)</option><option value="m">metres</option></select></label>
-        <label>Your own side-focus marks<textarea id="sfMarks" rows="4" placeholder="distance in m = what the wheel reads&#10;15 = 17&#10;30 = 33&#10;50 = 55"></textarea></label>
-        <p class="sub" id="sfNote"></p>
-        <details>
-          <summary>Zeroed in different weather?<i data-icon="caret-down"></i></summary>
-          <p class="sub">Enter the conditions on the zeroing day if they were very different. Leave off to use today's.</p>
-          <label class="check"><input id="zaOn" type="checkbox"> Use zeroing conditions</label>
-          <div class="row3">
-            <label>Temp (°C)<input id="zaT" type="text" inputmode="text"></label>
-            <label>Station hPa<input id="zaP" type="text" inputmode="decimal"></label>
-            <label>Humidity %<input id="zaRH" type="text" inputmode="decimal"></label>
-          </div>
-        </details>
-      </div>
-      <div class="card">
         <h2>Pellet or slug</h2>
         <label>Projectile<select id="projSel"></select></label>
         <div id="projInfo" class="projinfo"></div>
@@ -199,6 +217,32 @@
           <label id="pnTableLbl" hidden>Drag table, one "Mach Cd" pair per line<textarea id="pnTable" rows="5" placeholder="0.0 0.250&#10;0.5 0.189&#10;0.8 0.241"></textarea></label>
           <div class="btnrow"><button class="btn primary" id="pnSave" type="button">Save to my library</button><button class="btn danger" id="pnDel" type="button" hidden>Delete this one</button></div>
           <p class="sub" id="pnMsg"></p>
+        </details>
+      </div>
+      <div class="card">
+        <h2>Scope</h2>
+        <label>Scope<select id="scopeSel"></select></label>
+        <div class="row2">
+          <label>Zero distance (m)<input id="zero" type="text" inputmode="decimal"></label>
+          <label>Scope height (cm)<input id="sh" type="text" inputmode="decimal"></label>
+        </div>
+        <label class="check"><input id="shMeasured" type="checkbox"> Scope height is measured</label>
+        <div class="row2">
+          <label>Reticle true at (×)<input id="calMag" type="text" inputmode="decimal"></label>
+          <label>Side-focus wheel in<select id="sfUnit"><option value="yd">yards</option><option value="m">metres</option></select></label>
+        </div>
+        <p class="sub" id="scopeNote"></p>
+        <label>Your own side-focus marks<textarea id="sfMarks" rows="4" placeholder="distance in m = what the wheel reads&#10;15 = 17&#10;30 = 33&#10;50 = 55"></textarea></label>
+        <p class="sub" id="sfNote"></p>
+        <details>
+          <summary>Zeroed in different weather?<i data-icon="caret-down"></i></summary>
+          <p class="sub">Enter the conditions on the zeroing day if they were very different. Leave off to use today's.</p>
+          <label class="check"><input id="zaOn" type="checkbox"> Use zeroing conditions</label>
+          <div class="row3">
+            <label>Temp (°C)<input id="zaT" type="text" inputmode="text"></label>
+            <label>Station hPa<input id="zaP" type="text" inputmode="decimal"></label>
+            <label>Humidity %<input id="zaRH" type="text" inputmode="decimal"></label>
+          </div>
         </details>
       </div>
       <div class="card">
@@ -233,7 +277,7 @@
       </div>
       <div class="card">
         <h2>Display</h2>
-        <div>
+        <div class="row2">
           <label>Theme<select id="themeSel"><option value="auto">Follow the phone</option><option value="light">Light</option><option value="dark">Forest night</option></select></label>
           <label>Energy unit<select id="eUnit"><option value="J">joules</option><option value="ftlb">ft-lb</option></select></label>
         </div>
@@ -255,97 +299,13 @@
         </details>
       </div>
     </section>
-
-    <section id="v-check" class="view" aria-label="Target">
-      <div class="targetbar"><div class="strip" id="faces" role="radiogroup" aria-label="Paper target"></div></div>
-      <div class="segline tmode" role="radiogroup" aria-label="Dial or hold">
-        <button type="button" data-aimmode="dial" role="radio">Dial the turret</button>
-        <button type="button" data-aimmode="hold" role="radio">Hold on the reticle</button>
-      </div>
-      <div id="tAnswer" class="answer" aria-live="polite"></div>
-      <div class="plate" id="tPlate">
-        <div class="reticle" id="tReticleBox"></div>
-        <div class="pl pl-tl" id="tZone"></div>
-        <div class="pl pl-tr" id="tSpread"></div>
-        <div class="pl pl-br" id="tScale"></div>
-        <button class="pl pl-bl zoomfab" id="tZoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"></button>
-      </div>
-      <div class="card stepcard">
-        <h2>Set up the shot</h2>
-        <ol class="shotsteps" id="tSteps"></ol>
-      </div>
-      <div class="card">
-        <h2>Measure your groups</h2>
-        <p class="sub">Print the measuring target, shoot a group at a measured distance, photograph it straight on, then mark the four corner markers and tap each shot. The app straightens the photo, so the sizes come out in real millimetres.</p>
-        <div class="btnrow">
-          <button class="btn" id="printTarget" type="button"><i data-icon="printer"></i>Print a measuring target</button>
-          <button class="btn primary" id="measureBtn" type="button"><i data-icon="camera"></i>Measure a group</button>
-        </div>
-        <div id="groupsList" class="out"></div>
-      </div>
-      <div class="card">
-        <h2>Check the holds on paper first</h2>
-        <ol class="steps" id="checkSteps"></ol>
-      </div>
-      <div class="card" id="trueCard">
-        <h2>True the trajectory from a group</h2>
-        <p class="sub">Shoot a group at a measured 40 to 60 m with the crosshair centre on the bull (or a known hold), then enter how far the middle of the group is from the bull.</p>
-        <div class="row2">
-          <label>Distance (m)<input id="tvR" type="text" inputmode="decimal" value="45"></label>
-          <label id="tvHoldLbl">Held (marks below centre)<input id="tvHold" type="text" inputmode="decimal" value="0"></label>
-        </div>
-        <div class="row2">
-          <label>Group centre (cm)<input id="tvCm" type="text" inputmode="decimal"></label>
-          <label>Group was<select id="tvDir"><option value="-1">below the bull</option><option value="1">above the bull</option></select></label>
-        </div>
-        <div class="segline" role="radiogroup" aria-label="What to adjust">
-          <button type="button" data-tvmode="v" role="radio">Adjust speed (no chrono)</button>
-          <button type="button" data-tvmode="bc" role="radio">Adjust BC (chrono speed)</button>
-        </div>
-        <div id="tvOut" class="out"></div>
-      </div>
-      <div class="card">
-        <h2>Check the reticle at your power</h2>
-        <p class="sub">On a second-focal-plane scope the marks equal 1 mrad only at exactly 10×. Tape a ruler to a target at a measured distance, put the crosshair centre on one end and read where a mark falls.</p>
-        <div class="row2">
-          <label>Distance (m)<input id="rcR" type="text" inputmode="decimal" value="20"></label>
-          <label>Power (×)<input id="rcMag" type="text" inputmode="decimal"></label>
-        </div>
-        <div class="row2">
-          <label>Marks spanned<input id="rcMarks" type="text" inputmode="decimal" value="4"></label>
-          <label>Measured (cm)<input id="rcCm" type="text" inputmode="decimal"></label>
-        </div>
-        <div id="rcOut" class="out"></div>
-      </div>
-      <div class="card">
-        <h2>Measure the scope height</h2>
-        <p class="sub">From the centre of the bore to the centre of the scope. It sets most of the hold inside 20 m.</p>
-        <div class="row3">
-          <label>Top of scope tube to bottom of barrel (mm)<input id="shTotal" type="text" inputmode="decimal"></label>
-          <label>Scope tube Ø (mm)<input id="shTube" type="text" inputmode="decimal" value="30"></label>
-          <label>Barrel or shroud Ø (mm)<input id="shBarrel" type="text" inputmode="decimal"></label>
-        </div>
-        <div id="shOut" class="out"></div>
-      </div>
-    </section>
   </main>
-
-  <div class="rangedock" id="rangeDock" hidden>
-        <div class="rangerow">
-          <button class="step" type="button" data-step="-1" aria-label="One metre less"><i data-icon="minus"></i></button>
-          <button class="rangeval" id="rangeBtn" type="button" aria-label="Type the rangefinder distance"><em id="rangeSrc">Range</em><b id="rangeNum">30</b><span>m</span></button>
-          <button class="step" type="button" data-step="1" aria-label="One metre more"><i data-icon="plus"></i></button>
-          <button class="bysize" id="bySizeBtn" type="button"><i data-icon="ruler"></i>By size</button>
-        </div>
-        <div class="quick" id="quick"></div>
-        <div class="adjrow" id="adjRow"></div>
-      </div>
 
   <nav id="tabs" aria-label="Sections">
     <button data-tab="shoot" class="active" type="button"><i data-icon="crosshair-simple"></i><span>Hunt</span></button>
     <button data-tab="check" type="button"><i data-icon="target"></i><span>Target</span></button>
     <button data-tab="chart" type="button"><i data-icon="table"></i><span>Chart</span></button>
-    <button data-tab="weather" type="button"><i data-icon="wind"></i><span>Weather</span></button>
+    <button data-tab="weather" type="button"><i data-icon="cloud-sun"></i><span>Weather</span></button>
     <button data-tab="setup" type="button"><i data-icon="sliders-horizontal"></i><span>Setup</span></button>
   </nav>
 

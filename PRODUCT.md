@@ -22,7 +22,7 @@ Turn a rangefinder distance into the exact AMX reticle hold at the chosen magnif
 
 ## Positioning
 
-The answer is drawn on his own reticle at his own magnification, with the actual animal at true size sitting where the hold puts it, from a solver validated against published tables (782 automated checks). Generic airgun calculators give a number; this shows the shot.
+The answer is drawn on his own reticle at his own magnification, with the actual animal at true size sitting where the hold puts it, from a solver validated against published tables (977 automated checks). Generic airgun calculators give a number; this shows the shot.
 
 ## Operating Context
 
@@ -36,6 +36,7 @@ The answer is drawn on his own reticle at his own magnification, with the actual
 - Point-mass trajectory solver (GA, G1, G7, RA4, custom drag tables), moist air, station pressure, wind, slope, zero conditions; truing from observed groups; reticle subtension check; scope-height helper.
 - Animal targets: doves and pigeons, small birds (mynah, starling, sparrow), hares and rabbits, rats and squirrels, vervet monkeys. Outline plus kill zone, drawn true-size at the aim point; head (brain) or heart-lung zone chosen per shot; side-on or facing chosen per shot.
 - Take it / pass: share of shots expected inside the kill zone after his own spread, wind and range error and speed spread, plus a minimum energy per animal. His threshold: 80 % inside.
+- Turret and side focus: he can dial instead of holding; the clicks on the turret are an input, and every hold, the chart, the target view and truing count from there. The side-focus mark for each distance is taught from his own wheel.
 - Range by size: estimate distance from how many reticle marks an animal spans, when the rangefinder cannot read it.
 - Group measuring: photo of a printed target with measurement markers, perspective-corrected; tap shots, adjust their size; gives group size and centre, feeds the take it / pass spread and truing.
 - Undecided: his real group size (measured when the rifle is back), real muzzle speed (no chronograph yet), measured scope height.
@@ -58,7 +59,8 @@ The answer is drawn on his own reticle at his own magnification, with the actual
 2. Never overstate certainty: estimates are labelled until he measures them, and the app says pass when the numbers say pass.
 3. Humane first: energy and kill-zone checks exist to prevent wounding.
 4. Works with no signal, always.
+5. One stack, read once from the top in the order a shot is set up (animal, distance and side focus, power and turret, wind and slope, then the answer and the picture). He rejected inputs scattered across a top bar, a bottom dock and pop-ups.
 
 ## Accessibility & Inclusion
 
-High contrast for sunlight, large type, 44 px+ targets for one-handed use, motion that never delays the answer, reduced-motion respected.
+High contrast for sunlight, large type, touch targets of 40 px or more for one-handed use (44 px+ wherever the 360 x 720 screen allows), motion that never delays the answer, reduced-motion respected.
