@@ -75,55 +75,84 @@
         <div class="pl pl-br" id="tScale"></div>
         <button class="pl pl-bl zoomfab" id="tZoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"></button>
       </div>
-      <div class="card">
-        <h2>Measure the group</h2>
-        <p class="sub">Print the measuring target, shoot a group at a measured distance, photograph it straight on, then mark the four corner markers and tap each shot. The app straightens the photo, so the sizes come out in real millimetres.</p>
-        <div class="btnrow">
-          <button class="btn" id="printTarget" type="button"><i data-icon="printer"></i>Print a measuring target</button>
-          <button class="btn primary" id="measureBtn" type="button"><i data-icon="camera"></i>Measure a group</button>
+      <!-- Ready for the season: the paper checks in the order they are done, each opening its tool under its row -->
+      <div class="card season" id="seasonCard">
+        <h2>Ready for the season</h2>
+        <p class="sub" id="seasonIntro"></p>
+        <div class="chk" id="chk-height">
+          <span class="chkmark" aria-hidden="true"></span>
+          <div class="chkt"><b>Scope height</b><span class="chks"></span></div>
+          <button class="btn mini" type="button" data-tool="height" data-label="Measure" aria-expanded="false" aria-controls="tool-height">Measure</button>
         </div>
-        <div id="groupsList" class="out"></div>
-      </div>
-      <div class="card" id="trueCard">
-        <h2>True the trajectory from a group</h2>
-        <p class="sub">Shoot a group at a measured 40 to 60 m, then enter how the turret was set, where you held, and how far the middle of the group is from the bull.</p>
-        <div class="row2">
-          <label>Distance (m)<input id="tvR" type="text" inputmode="decimal" value="45"></label>
-          <label>Turret (clicks up)<input id="tvTurret" type="text" inputmode="text" value="0"></label>
-        </div>
-        <div class="row2">
-          <label id="tvHoldLbl">Held (marks below centre)<input id="tvHold" type="text" inputmode="decimal" value="0"></label>
-          <label>Group centre (cm)<input id="tvCm" type="text" inputmode="decimal"></label>
-        </div>
-        <label>Group was<select id="tvDir"><option value="-1">below the bull</option><option value="1">above the bull</option></select></label>
-        <div class="segline" role="radiogroup" aria-label="What to adjust">
-          <button type="button" data-tvmode="v" role="radio">Adjust speed (no chrono)</button>
-          <button type="button" data-tvmode="bc" role="radio">Adjust BC (chrono speed)</button>
-        </div>
-        <div id="tvOut" class="out"></div>
-      </div>
-      <div class="card">
-        <h2>Check the reticle at your power</h2>
-        <p class="sub">On a second-focal-plane scope the marks equal 1 mrad only at exactly 10×. Tape a ruler to a target at a measured distance, put the crosshair centre on one end and read where a mark falls.</p>
-        <div class="row2">
-          <label>Distance (m)<input id="rcR" type="text" inputmode="decimal" value="20"></label>
-          <label>Power (×)<input id="rcMag" type="text" inputmode="decimal"></label>
-        </div>
-        <div class="row2">
-          <label>Marks spanned<input id="rcMarks" type="text" inputmode="decimal" value="4"></label>
-          <label>Measured (cm)<input id="rcCm" type="text" inputmode="decimal"></label>
-        </div>
-        <div id="rcOut" class="out"></div>
-      </div>
-      <div class="card">
-        <h2>Measure the scope height</h2>
-        <p class="sub">From the centre of the bore to the centre of the scope. It sets most of the hold inside 20 m.</p>
-        <div class="row3">
+        <div class="sect" id="tool-height" hidden>
+          <p class="sub">From the centre of the bore to the centre of the scope. It sets most of the hold inside 20 m.</p>
+          <div class="row3">
           <label>Top of scope tube to bottom of barrel (mm)<input id="shTotal" type="text" inputmode="decimal"></label>
           <label>Scope tube Ø (mm)<input id="shTube" type="text" inputmode="decimal" value="30"></label>
           <label>Barrel or shroud Ø (mm)<input id="shBarrel" type="text" inputmode="decimal"></label>
+          </div>
+          <div id="shOut" class="out"></div>
         </div>
-        <div id="shOut" class="out"></div>
+        <div class="chk" id="chk-zero">
+          <span class="chkmark" aria-hidden="true"></span>
+          <div class="chkt"><b id="chkZeroTitle">Zero</b><span class="chks"></span></div>
+          <button class="btn mini" type="button" data-tool="zero" data-label="Check" aria-expanded="false" aria-controls="tool-zero">Check</button>
+        </div>
+        <div class="sect" id="tool-zero" hidden>
+          <p class="sub" id="zeroHow"></p>
+          <div id="zeroOut" class="out"></div>
+          <div class="btnrow"><button class="btn primary" id="zeroGood" type="button"><i data-icon="check"></i>Zero is good</button><button class="btn" id="zeroMeasure" type="button"><i data-icon="camera"></i>Measure the group</button></div>
+        </div>
+        <div class="chk" id="chk-groups">
+          <span class="chkmark" aria-hidden="true"></span>
+          <div class="chkt"><b>Your groups</b><span class="chks"></span></div>
+          <button class="btn mini" type="button" data-tool="groups" data-label="Measure" aria-expanded="false" aria-controls="tool-groups">Measure</button>
+        </div>
+        <div class="sect" id="tool-groups" hidden>
+          <p class="sub">Shoot a group at a measured distance on the printed target, photograph it straight on, then mark the four corner markers and tap each shot. The app straightens the photo, so the sizes come out in real millimetres.</p>
+          <div class="btnrow"><button class="btn primary" id="measureBtn" type="button"><i data-icon="camera"></i>Measure a group</button></div>
+          <div id="groupsList" class="out"></div>
+        </div>
+        <div class="chk" id="chk-reticle">
+          <span class="chkmark" aria-hidden="true"></span>
+          <div class="chkt"><b id="chkRetTitle">Reticle at your power</b><span class="chks"></span></div>
+          <button class="btn mini" type="button" data-tool="reticle" data-label="Check" aria-expanded="false" aria-controls="tool-reticle">Check</button>
+        </div>
+        <div class="sect" id="tool-reticle" hidden>
+          <p class="sub">On a second-focal-plane scope the marks equal 1 mrad only at exactly 10×. Tape a ruler to a target at a measured distance, put the crosshair centre on one end and read where a mark falls.</p>
+          <div class="row2">
+          <label>Distance (m)<input id="rcR" type="text" inputmode="decimal" value="20"></label>
+          <label>Power (×)<input id="rcMag" type="text" inputmode="decimal"></label>
+          </div>
+          <div class="row2">
+          <label>Marks spanned<input id="rcMarks" type="text" inputmode="decimal" value="4"></label>
+          <label>Measured (cm)<input id="rcCm" type="text" inputmode="decimal"></label>
+          </div>
+          <div id="rcOut" class="out"></div>
+        </div>
+        <div class="chk" id="chk-speed">
+          <span class="chkmark" aria-hidden="true"></span>
+          <div class="chkt"><b>Speed</b><span class="chks"></span></div>
+          <button class="btn mini" type="button" data-tool="speed" data-label="True it" aria-expanded="false" aria-controls="tool-speed">True it</button>
+        </div>
+        <div class="sect" id="tool-speed" hidden>
+          <p class="sub">Shoot a group at a measured 40 to 60 m, then enter how the turret was set, where you held, and how far the middle of the group is from the bull.</p>
+          <div class="row2">
+          <label>Distance (m)<input id="tvR" type="text" inputmode="decimal" value="45"></label>
+          <label>Turret (clicks up)<input id="tvTurret" type="text" inputmode="text" value="0"></label>
+          </div>
+          <div class="row2">
+          <label id="tvHoldLbl">Held (marks below centre)<input id="tvHold" type="text" inputmode="decimal" value="0"></label>
+          <label>Group centre (cm)<input id="tvCm" type="text" inputmode="decimal"></label>
+          </div>
+          <label>Group was<select id="tvDir"><option value="-1">below the bull</option><option value="1">above the bull</option></select></label>
+          <div class="segline" role="radiogroup" aria-label="What to adjust">
+          <button type="button" data-tvmode="v" role="radio">Adjust speed (no chrono)</button>
+          <button type="button" data-tvmode="bc" role="radio">Adjust BC (chrono speed)</button>
+          </div>
+          <div id="tvOut" class="out"></div>
+        </div>
+        <div class="btnrow"><button class="btn" id="printTarget" type="button"><i data-icon="printer"></i>Print a measuring target</button></div>
       </div>
       <div class="card">
         <details>
@@ -151,6 +180,12 @@
         <h2>Where each AMX mark is on</h2>
         <p class="sub" id="marksSub"></p>
         <div class="scroll"><table id="marksTable" class="marks"></table></div>
+      </div>
+      <div class="card" id="cardBox">
+        <h2>Pocket card</h2>
+        <p class="sub">About 7 by 10 cm, to carry or tape to the stock: clicks, holds at your power and the side focus, with no wind. Print it on A4 at 100 % and cut it out.</p>
+        <div class="pcwrap"><div class="pcard" id="pocketCard"></div></div>
+        <div class="btnrow"><button class="btn primary" id="cardPrint" type="button"><i data-icon="printer"></i>Print the pocket card</button></div>
       </div>
       <div class="card noprint"><button class="btn" id="printBtn" type="button"><i data-icon="printer"></i>Print or save as PDF</button></div>
     </section>
@@ -185,9 +220,12 @@
       </div>
     </section>
 
+    <!-- Setup: one screen of rows, each showing what is set; a tap opens that part to change it -->
     <section id="v-setup" class="view" aria-label="Setup">
-      <div class="card">
-        <h2>Profile</h2>
+      <h2 class="seth">Your rifle and scope</h2>
+      <div class="card setgroup">
+        <button class="srow" type="button" data-sec="profile" aria-expanded="false" aria-controls="sec-profile"><span class="sl">Profile</span><span class="sv" id="sum-profile"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-profile" hidden>
         <div class="row2">
           <label>Active profile<select id="profSel"></select></label>
           <label>Name<input id="profName" type="text" autocomplete="off"></label>
@@ -197,9 +235,9 @@
           <button class="btn" id="profDup" type="button">Duplicate</button>
           <button class="btn danger" id="profDel" type="button"><i data-icon="trash"></i>Delete</button>
         </div>
-      </div>
-      <div class="card">
-        <h2>Rifle</h2>
+        </div>
+        <button class="srow" type="button" data-sec="rifle" aria-expanded="false" aria-controls="sec-rifle"><span class="sl">Rifle</span><span class="sv" id="sum-rifle"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-rifle" hidden>
         <label>Rifle<input id="rifleName" type="text" autocomplete="off"></label>
         <div class="row2">
           <label>Muzzle speed<span class="unitin"><input id="v0" type="text" inputmode="decimal"><select id="vUnit" aria-label="Speed unit"><option value="ms">m/s</option><option value="fps">fps</option></select></span></label>
@@ -208,9 +246,9 @@
         <label class="check"><input id="v0Trued" type="checkbox"> Speed is measured or trued on paper</label>
         <p class="sub" id="v0Hint"></p>
         <button class="btn" id="v0FromJ" type="button">Estimate speed from rated energy</button>
-      </div>
-      <div class="card">
-        <h2>Pellet or slug</h2>
+        </div>
+        <button class="srow" type="button" data-sec="pellet" aria-expanded="false" aria-controls="sec-pellet"><span class="sl">Pellet</span><span class="sv" id="sum-pellet"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-pellet" hidden>
         <label>Projectile<select id="projSel"></select></label>
         <div id="projInfo" class="projinfo"></div>
         <details id="projAdd">
@@ -235,9 +273,9 @@
           <div class="btnrow"><button class="btn primary" id="pnSave" type="button">Save to my library</button><button class="btn danger" id="pnDel" type="button" hidden>Delete this one</button></div>
           <p class="sub" id="pnMsg"></p>
         </details>
-      </div>
-      <div class="card">
-        <h2>Scope</h2>
+        </div>
+        <button class="srow" type="button" data-sec="scope" aria-expanded="false" aria-controls="sec-scope"><span class="sl">Scope</span><span class="sv" id="sum-scope"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-scope" hidden>
         <label>Scope<select id="scopeSel"></select></label>
         <div class="row2">
           <label>Zero distance (m)<input id="zero" type="text" inputmode="decimal"></label>
@@ -261,9 +299,12 @@
             <label>Humidity %<input id="zaRH" type="text" inputmode="decimal"></label>
           </div>
         </details>
+        </div>
       </div>
-      <div class="card">
-        <h2>Shot check</h2>
+      <h2 class="seth">Shooting and the app</h2>
+      <div class="card setgroup">
+        <button class="srow" type="button" data-sec="shot" aria-expanded="false" aria-controls="sec-shot"><span class="sl">Shot check</span><span class="sv" id="sum-shot"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-shot" hidden>
         <p class="sub" id="spreadNote"></p>
         <div class="row2">
           <label>Take it when inside (%)<input id="scThr" type="text" inputmode="decimal"></label>
@@ -277,9 +318,9 @@
           <label>Your spread, 1 sigma (mrad)<input id="scSigma" type="text" inputmode="decimal"></label>
           <label>With no animal, warn below (ft-lb)<input id="scMinNone" type="text" inputmode="decimal"></label>
         </div>
-      </div>
-      <div class="card">
-        <h2>Animals</h2>
+        </div>
+        <button class="srow" type="button" data-sec="animals" aria-expanded="false" aria-controls="sec-animals"><span class="sl">Animals</span><span class="sv" id="sum-animals"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-animals" hidden>
         <label>Animal<select id="anSel"></select></label>
         <div class="row2">
           <label id="anLenLbl">Length (cm)<input id="anLen" type="text" inputmode="decimal"></label>
@@ -291,16 +332,16 @@
         </div>
         <p class="sub" id="anNote"></p>
         <button class="btn" id="anReset" type="button">Reset this animal</button>
-      </div>
-      <div class="card">
-        <h2>Display</h2>
+        </div>
+        <button class="srow" type="button" data-sec="display" aria-expanded="false" aria-controls="sec-display"><span class="sl">Display</span><span class="sv" id="sum-display"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-display" hidden>
         <div class="row2">
           <label>Theme<select id="themeSel"><option value="auto">Follow the phone</option><option value="light">Light</option><option value="dark">Forest night</option></select></label>
           <label>Energy unit<select id="eUnit"><option value="J">joules</option><option value="ftlb">ft-lb</option></select></label>
         </div>
-      </div>
-      <div class="card">
-        <h2>Back up and restore</h2>
+        </div>
+        <button class="srow" type="button" data-sec="backup" aria-expanded="false" aria-controls="sec-backup"><span class="sl">Back up</span><span class="sv" id="sum-backup"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-backup" hidden>
         <p class="sub">Profiles, animals and groups live only on this phone. Copy them somewhere safe; paste them back to restore.</p>
         <div class="btnrow">
           <button class="btn" id="expCopy" type="button">Copy backup</button>
@@ -309,12 +350,13 @@
         <label>Paste a backup<textarea id="impText" rows="3"></textarea></label>
         <button class="btn" id="impBtn" type="button">Restore from pasted text</button>
         <p class="sub" id="bkMsg"></p>
-        <p class="sub" id="verNote"></p>
         <details>
           <summary>Credits<i data-icon="caret-down"></i></summary>
           <p class="sub" id="credits"></p>
         </details>
+        </div>
       </div>
+      <p class="sub verline" id="verNote"></p>
     </section>
   </main>
 

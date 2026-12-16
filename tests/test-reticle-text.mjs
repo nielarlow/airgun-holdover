@@ -1,5 +1,5 @@
 // Reticle wording and the sign conventions that put the target on the correct side of the reticle.
-import { describeVertical, describeHorizontal } from '../js/reticle.js';
+import { describeVertical, describeHorizontal, markTagSpot } from '../js/reticle.js';
 import * as B from '../js/ballistics.js';
 import { check, summary } from './harness.mjs';
 
@@ -29,6 +29,22 @@ check('main line names the marks and side', dv(2.4).main === '2.4 marks below ce
 check('horizontal: + means the target sits left', describeHorizontal(0.8).main === '0.8 marks left of centre');
 check('horizontal: - means the target sits right', describeHorizontal(-1).main === '1.0 mark right of centre');
 check('horizontal: tiny values mean no wind hold', describeHorizontal(0.02).main === 'No wind hold');
+
+// Where the named feature is, for its label on the plate (marks, + below centre) and half its width
+check('1.3 below names the 1½ bar, 1 mark wide, at 1.5', dv(1.3).at === 1.5 && dv(1.3).half === 0.5);
+check('the ½ bar is a third of a mark wide', dv(0.6).at === 0.5 && Math.abs(dv(0.6).half - 0.165) < 1e-9);
+check('dots: at their mark, about a dot wide', dv(2).at === 2 && dv(2).half > 0.1 && dv(2).half < 0.2 && dv(-1).at === -1);
+check('post lines below and above', dv(7.3).at === 7 && dv(-6.2).at === -6 && Math.abs(dv(7.3).half - 0.235) < 1e-9);
+check('the centre and off the reticle name nothing on the plate', dv(0.1).at === 0 && dv(11).at === null);
+// The label goes just past the feature, away from the target, inside the glass
+const s1 = markTagSpot(dv(1.3), 2.915, -0.9, 1.4, 0.36);
+check('rabbit at 52 m, zoomed: label right of the 1½ bar', s1 && s1.side === 1 && Math.abs(s1.x - 0.55) < 1e-9 && s1.y === 1.5);
+const s2 = markTagSpot(dv(1.3), 2.915, 0.8, 1.4, 0.36);
+check('target right of centre: label on the left', s2 && s2.side === -1 && s2.x < 0);
+check('no room on either side: no label', markTagSpot(dv(2.4), 2.915, 0, 1.4, 0.36) === null);
+check('nothing to name at the centre', markTagSpot(dv(0.1), 15.2, 0, 2, 1) === null);
+check('whole reticle: a post line label fits', !!markTagSpot(dv(7.3), 15.2, 0, 2.5, 1.9));
+check('the label\'s height counts: a tall label near the edge does not fit', !!markTagSpot(dv(1.3), 2.915, -0.9, 1.4, 0.15, 0) && !markTagSpot(dv(1.3), 2.915, -0.9, 1.4, 0.15, 0.9));
 
 // End-to-end sign chain used by the Shoot screen: wind from the right -> pellet drifts left ->
 // hold right -> the target is drawn LEFT of centre (aimX < 0); a long shot -> target BELOW centre (aimY > 0).

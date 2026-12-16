@@ -1,5 +1,5 @@
 // Offline cache for the app shell. Bump VERSION on every release so phones pick up the update.
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 const CACHE = 'holdover-' + VERSION;
 const ASSETS = ['./', './index.html', './target.html', './css/app.css', './fonts/LibreFranklin-latin.woff2',
   './js/app.js', './js/ballistics.js', './js/drag-tables.js', './js/data.js', './js/reticle.js', './js/animals.js', './js/silhouettes.js',

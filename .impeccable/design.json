@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T05:32:42+00:00",
+  "generatedAt": "2026-12-16T06:56:55+00:00",
   "title": "Design System: Holdover",
   "extensions": {
     "colorMeta": {
@@ -503,6 +503,38 @@
       "css": ".ds-feel { display: grid; grid-template-columns: repeat(2, 150px); gap: 6px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-feel button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 58px; padding: 7px 10px; text-align: left; border-radius: 12px; border: 1px solid #DAD5C6; background: #F5F3EB; color: #2C3D31; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-feel b { font-size: 16px; font-weight: 800; } .ds-feel span { font-size: 13px; color: #4E654C; } .ds-feel button[aria-checked=true] { background: #34483A; border-color: #34483A; color: #F5F3EB; } .ds-feel button[aria-checked=true] span { color: #F5F3EB; }"
     },
     {
+      "name": "Mark Label",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Names the aim point on the plate and points at it; same sand as the name in the answer.",
+      "html": "<div style=\"position:relative;width:120px;height:40px;background:#FAF8F1\"><div style=\"position:absolute;left:30px;top:20px;width:40px;height:2px;background:#C3262A\"></div><span class=\"ds-mark\">1½ bar</span></div>",
+      "css": ".ds-mark { position: absolute; left: 76px; top: 11px; padding: 2px 7px; border-radius: 8px; background: #D6C8A9; color: #2C3D31; font: 800 13px/16px 'Libre Franklin', system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 2px rgb(52 72 58 / .25); } .ds-mark::before { content: ''; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; margin-top: -4px; background: #D6C8A9; transform: rotate(45deg); z-index: -1; }"
+    },
+    {
+      "name": "Take-It Bars",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Where the animal is a take for each kill zone, on one distance scale, with the distance now.",
+      "html": "<div class=\"ds-tb\"><div class=\"ds-tbr\"><b>Head</b><span class=\"ds-tk\"><i style=\"left:5%;width:31.7%\"></i><em style=\"left:86.7%\"></em></span></div><div class=\"ds-tbr\"><b>Heart-lung</b><span class=\"ds-tk\"><i class=\"o\" style=\"left:5%;width:65%\"></i><em style=\"left:86.7%\"></em></span></div></div>",
+      "css": ".ds-tb { width: 320px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-tbr { display: grid; grid-template-columns: 84px 1fr; gap: 8px; align-items: center; min-height: 40px; } .ds-tbr b { font-size: 14px; color: #2C3D31; } .ds-tk { position: relative; height: 14px; border-radius: 999px; background: #ECE5D4; } .ds-tk i { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: #34483A; } .ds-tk i.o { background: #526B50; opacity: .55; } .ds-tk em { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: #2C3D31; }"
+    },
+    {
+      "name": "Season Checklist Row",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "One paper check: its state, what is known, and the button that opens its tool.",
+      "html": "<div class=\"ds-chk\"><span class=\"ds-disc\"></span><span class=\"ds-ct\"><b>Zero at 20 m</b><small>Not checked yet.</small></span><button>Check</button></div><div class=\"ds-chk\"><span class=\"ds-disc on\"></span><span class=\"ds-ct\"><b>Scope height</b><small>Measured: 5.2 cm, 16 Dec.</small></span><button>Measure</button></div>",
+      "css": ".ds-chk { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; width: 320px; padding: 11px 0; border-top: 1px solid #DAD5C6; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-disc { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid #87927B; } .ds-disc.on { background: #34483A; border-color: #34483A; } .ds-ct b { display: block; font-size: 16px; font-weight: 800; color: #2C3D31; } .ds-ct small { font-size: 14px; color: #4E654C; } .ds-chk button { min-height: 40px; padding: 4px 12px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; font: 700 15px 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; }"
+    },
+    {
+      "name": "Setup Row",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "One part of Setup: what is set, flags for estimates, opens in place.",
+      "html": "<button class=\"ds-srow\"><span>Rifle</span><span>275 m/s <em>estimate</em></span></button>",
+      "css": ".ds-srow { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; width: 320px; min-height: 52px; border: 0; background: none; text-align: left; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-srow span:first-child { font-size: 14px; font-weight: 700; color: #4E654C; } .ds-srow span:last-child { font-size: 16px; color: #2C3D31; } .ds-srow em { font-style: normal; padding: 1px 7px; border-radius: 8px; background: #D6C8A9; font-size: 13px; font-weight: 700; }"
+    },
+    {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "input",
@@ -532,7 +564,7 @@
     "overview": "Holdover reads like a plate from a naturalist's field guide that happens to sit inside a riflescope: ivory paper, forest ink, a sand-coloured mount, and on it the real animal at its true size, placed on the hunter's own Hawke AMX reticle exactly where the hold puts it. Every number on the screen is a measurement a plate would carry: a kill-zone diameter, a scale bar, a share of shots, a distance.\n\nIt is a working instrument used one-handed in bright sun and at dusk, by someone who shoots now and then, so density stays moderate, type stays large and the words stay plain. Every view reads once, from top to bottom, in the order a shot is set up: the animal, the distance and side focus, power and turret, wind and slope, then the answer and the picture. After a break the first thing on the screen is a short check of what the app cannot see. Colour is quiet everywhere except where it carries meaning: forest for the chosen and the safe, sand for what needs a look (a dialled turret, an old forecast), brick only for Pass.\n\nThe world refuses the category defaults of a hunting app: no dark tactical HUD, no neon numerals, no camouflage, no military stencils, no slow or showy motion. Motion is small and physical: presses give, sheets slide, the aim glides to a new hold.",
     "keyCharacteristics": [
       "Ivory plate paper under forest ink; sand as the mount and the selection.",
-      "True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals.",
+      "True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals; the plate names the mark to use, in the same sand as the answer.",
       "One workhorse grotesque (Libre Franklin) with tabular, lining figures for every measurement.",
       "Flat, tonal layering; one soft shadow for things that slide over the page.",
       "Top to bottom: inputs first, the answer straight under them, the plate last; nothing docked over the content but the tab bar, all inside a 360 x 720 screen.",
@@ -580,11 +612,14 @@
       "Do label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).",
       "Do give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.",
       "Do keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).",
-      "Do write the hold as the reticle feature first (\"2nd dot\", \"1½ bar\") and the offset second (\"0.2 higher\")."
+      "Do write the hold as the reticle feature first (\"2nd dot\", \"1½ bar\") and the offset second (\"0.2 higher\"), and label that feature on the plate in the same sand as its name in the answer.",
+      "Do show where a Pass becomes a take, for both kill zones, on one distance scale, and say what to do (\"Get within 22 m for the head, or within 42 m for heart-lung\").",
+      "Do keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place."
     ],
     "donts": [
       "Don't scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.",
       "Don't make the hunter turn what he sees into numbers first: wind starts from its feel (calm to strong), the exact speed comes second.",
+      "Don't make the hunter wait on a tap: work out slow answers (where it is a take) after the taps stop, and keep the verdict instant.",
       "Don't use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.",
       "Don't use red for anything but Pass, and don't fill warnings with the Pass wash.",
       "Don't use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.",

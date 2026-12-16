@@ -30,6 +30,19 @@ function reticleMarkup() {
   return `<g class="ret-ir">${lines}</g><g class="ret-dots">${dots.join('')}</g><g class="ret-posts">${posts.join('')}</g>`;
 }
 
+// Where the label that names the aim point goes on the plate, in marks: just past the feature's end,
+// on the side away from the target (it sits right of centre when aimX > 0.3), inside the glass by edge
+// marks: its far corner (halfHeight from its middle, rounded by corner) must stay inside. Tries the other
+// side when one does not fit; null when neither does or there is nothing to name.
+export function markTagSpot(dv, R, aimX, labelMarks, edgeMarks = 0, halfHeight = 0, corner = 0) {
+  if (!dv || dv.at == null || dv.at === 0) return null;
+  const glass = Math.min(R, 14.6) - edgeMarks, start = dv.half + 0.05;
+  const xo = start + labelMarks, yo = Math.abs(dv.at) + halfHeight;
+  const far = Math.hypot(Math.max(0, xo - corner), Math.max(0, yo - corner)) + corner;
+  if (far > glass) return null;
+  return aimX > 0.3 ? { x: -start, y: dv.at, side: -1 } : { x: start, y: dv.at, side: 1 };
+}
+
 export class ReticleView {
   static count = 0;
   constructor(host) {
@@ -58,6 +71,11 @@ export class ReticleView {
     this.off = el('text', { class: 'offlabel', 'text-anchor': 'middle' });
     svg.appendChild(this.off);
     host.appendChild(svg);
+    this.tag = document.createElement('div');
+    this.tag.className = 'marktag';
+    this.tag.hidden = true;
+    this.tag.setAttribute('aria-hidden', 'true');
+    host.appendChild(this.tag);
     this.setZoom(false);
     this.lastAnimalKey = '';
   }
@@ -71,6 +89,21 @@ export class ReticleView {
   }
 
   setDragging(d) { this.host.classList.toggle('dragging', !!d); }
+
+  // Name the aim point's feature on the plate (dv from describeVertical); nothing for the centre.
+  setTag(dv, aimX) {
+    const t = this.tag, w = this.host.getBoundingClientRect().width;
+    if (!dv || !dv.at || !w) { t.hidden = true; return; }
+    t.textContent = dv.point;
+    t.hidden = false;
+    const pxPerMark = w / (2 * this.R);
+    const spot = markTagSpot(dv, this.R, aimX, (t.offsetWidth + 5) / pxPerMark, 4 / pxPerMark, t.offsetHeight / 2 / pxPerMark, 8 / pxPerMark);
+    if (!spot) { t.hidden = true; return; }
+    // placed by transform from the top left corner: right of the feature, or left of it
+    const x = (spot.x + this.R) * pxPerMark, y = (spot.y + this.R) * pxPerMark;
+    t.style.transform = `translate(${f(x)}px, ${f(y)}px) ${spot.side < 0 ? 'translate(calc(-100% - 5px), -50%)' : 'translate(5px, -50%)'}`;
+    t.classList.toggle('left', spot.side < 0);
+  }
 
   /*
    aimX, aimY: where the target sits, in reticle marks (x right, y down).
@@ -121,7 +154,7 @@ const BELOW = { 0.5: '½ bar', 1: '1st dot', 1.5: '1½ bar', 2: '2nd dot', 2.5: 
 export function describeVertical(m) {
   const a = Math.abs(m), below = m > 0;
   const main = a < 0.05 ? 'Centre crosshair' : `${a.toFixed(1)} ${a > 0.95 && a < 1.05 ? 'mark' : 'marks'} ${below ? 'below' : 'above'} centre`;
-  if (a > 10.4) return { point: 'Off the reticle', fine: 'lower the power or dial', main };
+  if (a > 10.4) return { point: 'Off the reticle', fine: 'lower the power or dial', main, at: null, half: 0 };
   const target = below && a <= 4.75 ? Math.round(a * 2) / 2 : Math.round(a);
   let point;
   if (target === 0) point = 'Centre';
@@ -134,7 +167,10 @@ export function describeVertical(m) {
   const lower = below ? d > 0 : d < 0;
   // offsets under 0.15 of a mark are smaller than a dot (0.22): name the feature alone
   const fine = Math.abs(d) < 0.15 ? '' : `${Math.abs(d).toFixed(1)} ${lower ? 'lower' : 'higher'}`;
-  return { point, fine, main };
+  // the named feature: where it sits (marks, + below centre) and half its width, for the label on the plate
+  const bar = below && target % 1 ? AMX.bars.find(([y]) => y === target) : null;
+  const half = target === 0 ? 0 : bar ? bar[1] / 2 : target >= AMX.postStart ? AMX.postWidth / 2 : AMX.dotDia / 2 + 0.04;
+  return { point, fine, main, at: target === 0 ? 0 : below ? target : -target, half };
 }
 
 // m = units LEFT of centre (+) or RIGHT (-) where the target sits.

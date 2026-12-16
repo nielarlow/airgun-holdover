@@ -28,6 +28,27 @@ export const WIND_FEEL = [
   { id: 'strong', name: 'Strong', cue: 'small trees sway', ms: 6, hi: 7.1 }
 ];
 
+// What to do about a Pass, from where each kill zone is a take (spans: { head, heart }, each null or
+// { first, last } in metres) and the distance now.
+export function takeAdvice(spans, zone, R) {
+  const zn = z => z === 'heart' ? 'heart-lung' : 'the head';
+  const s = spans[zone], other = zone === 'head' ? 'heart' : 'head', o = spans[other];
+  let first;
+  if (!s) first = `No range works for ${zn(zone)}`;
+  else if (R > s.last) first = `Get within ${s.last} m for ${zn(zone)}`;
+  else if (R < s.first) first = `Step back to ${s.first} m or more for ${zn(zone)}`;
+  else first = '';
+  let second = '';
+  if (o) {
+    if (R >= o.first && R <= o.last) second = `switch to ${zn(other)}, which is a take here`;
+    else if (R > o.last) second = `within ${o.last} m for ${zn(other)}`;
+    else second = `from ${o.first} m for ${zn(other)}`;
+  }
+  if (!first && !second) return '';
+  const both = first && second ? `${first}, or ${second}` : first || second;
+  return both[0].toUpperCase() + both.slice(1) + '.';
+}
+
 // The feel that matches a wind speed at shoulder height (m/s).
 export function windFeel(ms) {
   for (const f of WIND_FEEL) if (ms < f.hi) return f;

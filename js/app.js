@@ -7,10 +7,10 @@ import { pooledSigma } from './groupmath.js';
 import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
 import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret, clicksText, dialAdvice } from './scopeset.js';
-import { BREAK_MS, breakText, SHOULDER, WIND_FEEL, windFeel } from './fieldcheck.js';
+import { BREAK_MS, breakText, SHOULDER, WIND_FEEL, windFeel, takeAdvice } from './fieldcheck.js';
 import { FACES, faceGeometry, faceThumb } from './targets.js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -163,15 +163,44 @@ function shotRows(p, ranges, a, zone) {
     return { range: R, reached: true, row: r0, sp, p: pHit, driftPer1, ...v, minJ };
   });
 }
-function takeItRange(p, a, zone) {
+// Where an animal is a take, for both kill zones at once: the spread at each distance does not depend on
+// the zone, so one pass over 3 to 150 m serves both. The distance on Hunt does not change the answer
+// (only the inputs below do), so it is kept: a tap on the range costs nothing.
+const spanCache = new Map();
+const spanKey = (p, a) => JSON.stringify([cfgFor(p), spreadSigma(p).v, S.shotCheck, a.id, a.head, a.heart, a.ftlb, S.rangeSource === 'size' ? S.range : 0]);
+function takeSpans(p, a) {
+  const key = spanKey(p, a);
+  if (spanCache.has(key)) return spanCache.get(key);
   const ranges = []; for (let r = 3; r <= 150; r += 1) ranges.push(r);
+  const out = { head: null, heart: null };
   try {
-    let first = null, last = null;
-    for (const r of shotRows(p, ranges, a, zone)) if (r.reached && r.ok) { if (first === null) first = r.range; last = r.range; }
-    return first === null ? null : { first, last };
-  } catch (e) { return null; }
+    const rows = shotRows(p, ranges, a, 'head');
+    for (const z of ['head', 'heart']) {
+      const kz = z === 'heart' ? a.heart : a.head;
+      let first = null, last = null;
+      for (const r of rows) {
+        if (!r.reached) continue;
+        const ok = verdict({ p: hitProbability(kz / 2, r.sp.sx, r.sp.sy), threshold: S.shotCheck.threshold, energyJ: r.row.energyJ, minJ: r.minJ, offReticle: false }).ok;
+        if (ok) { if (first === null) first = r.range; last = r.range; }
+      }
+      out[z] = first === null ? null : { first, last };
+    }
+  } catch (e) { /* no answer: shown as no range */ }
+  if (spanCache.size > 40) spanCache.clear();
+  spanCache.set(key, out);
+  return out;
 }
-const takeItLimit = (p, a, zone) => { const t = takeItRange(p, a, zone); return t ? t.last : null; };
+const takeItLimit = (p, a, zone) => { const t = takeSpans(p, a)[zone]; return t ? t.last : null; };
+// On Hunt the answer comes first: when the wind or another input has just changed, the take-it ranges are
+// worked out a moment after the taps stop, then the page redraws with them.
+let spanTimer = 0, spansWarm = false;
+function takeSpansSoon(p, a) {
+  if (spanCache.has(spanKey(p, a))) return spanCache.get(spanKey(p, a));
+  if (!spansWarm) { spansWarm = true; return takeSpans(p, a); } // the first answer after opening: no waiting
+  clearTimeout(spanTimer);
+  spanTimer = setTimeout(() => { const a2 = curAnimal(); if (a2) takeSpans(P(), a2); if (tab === 'shoot') renderShoot(); }, 220);
+  return null;
+}
 
 // ---------------- theme, icons, tabs ----------------
 function applyTheme() {
@@ -364,6 +393,24 @@ function turretLine(p, row) {
   return `<span class="dialtxt">${txt}</span><button class="btn mini" type="button" data-tset="${a.need}" aria-label="Done: the turret is on ${a.need === 0 ? 'zero' : clicksText(a.need)}">${icon('check')}${a.need === 0 ? 'Done' : 'Dialled'}</button>`;
 }
 
+// Where the animal is a take, head and heart-lung, on one distance scale with where you are now.
+// A tap on a zone's bar picks that zone.
+function takeBarsHTML(a, spans, zone, R) {
+  const top = Math.min(160, Math.max(60, Math.ceil(Math.max(R, spans.head ? spans.head.last : 0, spans.heart ? spans.heart.last : 0) / 20) * 20));
+  const pc = m => fx(Math.max(0, Math.min(100, m / top * 100)), 1);
+  const row = z => {
+    const sp = spans[z], name = z === 'heart' ? 'Heart-lung' : 'Head';
+    const txt = sp ? `${sp.first} to ${sp.last} m` : spans.busy ? 'working it out' : 'not at any range';
+    return `<button type="button" class="tbrow${z === zone ? ' on' : ''}" data-setzone="${z}" aria-pressed="${z === zone}" aria-label="${name}: a take ${sp ? `from ${txt}` : 'at no range'}; you are at ${fx(R, 0)} m">` +
+      `<span class="tbl"><b>${name}</b><small>${txt}</small></span><span class="tbtrack" aria-hidden="true">` +
+      (sp ? `<i class="tbfill" style="left:${pc(sp.first)}%;width:${fx(Math.max(0.8, (sp.last - sp.first) / top * 100), 1)}%"></i>` : '') +
+      `<i class="tbnow" style="left:${pc(R)}%"></i></span></button>`;
+  };
+  const ticks = []; for (let m = 0; m <= top; m += 20) ticks.push(m);
+  return `<div class="takebars"><div class="tbhead"><h3>Where it's a take for a ${esc(a.name.replace('Rock or speckled pigeon', 'pigeon').toLowerCase())}</h3><span>now ${fx(R, 0)} m</span></div>` +
+    row('head') + row('heart') +
+    `<div class="tbaxis" aria-hidden="true">${ticks.map((m, i) => `<span style="${i === ticks.length - 1 ? 'right:0' : `left:${pc(m)}%`}">${m}${i === ticks.length - 1 ? ' m' : ''}</span>`).join('')}</div></div>`;
+}
 function renderShoot() {
   renderToggles();
   if (!reticle) reticle = new ReticleView($('reticleBox'));
@@ -393,8 +440,8 @@ function renderShoot() {
   const pct = sc.p > 0.995 ? 'over 99' : Math.round(sc.p * 100);
   const why = v.ok || v.reason === 'Kill zone too small for the spread' ? `${pct} % inside`
     : v.reason === 'Too little energy' ? 'too little energy' : 'off the reticle';
-  const span = a && !v.ok ? takeItRange(p, a, zone) : null;
-  const fix = !span ? (a && !v.ok && v.reason !== 'Hold is off the reticle' ? 'not at any range' : '')
+  const spans = a ? takeSpansSoon(p, a) : null, span = a && !v.ok && spans ? spans[zone] : null;
+  const fix = !span ? (a && !v.ok && spans && v.reason !== 'Hold is off the reticle' ? 'not at any range' : '')
     : R > span.last ? `fine within ${span.last} m` : R < span.first ? `fine from ${span.first} m` : '';
   const vp = a ? `<div class="verdict ${v.ok ? 'take' : 'pass'}${animate ? ' verdict-enter' : ''}" role="status">${v.ok ? 'Take it' : 'Pass'}<small>${why}</small>${fix ? `<small>${fix}</small>` : ''}</div>`
     : `<div class="verdict none">No animal<small>aim ring</small></div>`;
@@ -403,7 +450,7 @@ function renderShoot() {
   const hl = !windy ? elev + (dead ? '' : `, ${fx(Math.abs(held.cm), 1)} cm ${held.cm > 0 ? 'high' : 'low'}`)
     : elev + (dead ? '' : ` (${fx(Math.abs(held.cm), 1)} cm)`) +
       `, <b>${fx(Math.abs(hMarks), 1)} ${hMarks > 0 ? 'right' : 'left'}</b> (${fx(Math.abs(row.driftCm), 1)} cm)`;
-  ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
+  ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${dv.at ? `<span class="mk">${esc(dv.point)}</span>` : esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
     `<div class="holdline">${hl}</div>` +
     `<div class="dialline">${turretLine(p, row)}</div>`;
 
@@ -433,6 +480,7 @@ function renderShoot() {
     spread = { rx: kk * sc.sp.sx, ry: kk * sc.sp.sy };
   }
   reticle.update({ aimX: -hMarks, aimY: vMarks, cmToMarks: k, animal, spread });
+  reticle.setTag(off ? null : dv, -hMarks);
   const pxPerCm = k * boxW / (2 * reticle.R);
   const L = niceBar(pxPerCm);
   $('plZone').innerHTML = a ? `<b>${zone === 'heart' ? 'Heart-lung' : 'Head'}</b><i class="kzsw" aria-hidden="true"></i>${fx(kzCm, 1)} cm` : '<b>Aim ring</b>';
@@ -443,18 +491,12 @@ function renderShoot() {
   // details, most important first: why it is a pass, then the numbers, then what the answer rests on
   const scope = scopeOf(p), sf = focusOf(p, R), t = turretOf(p), adv = adviceFor(p, row);
   const zoneName = z => z === 'heart' ? 'heart-lung' : 'head';
-  let html = '';
+  let html = a ? takeBarsHTML(a, spans || { head: null, heart: null, busy: true }, zone, R) : '';
   if (a && !v.ok) {
-    const why2 = v.reason === 'Too little energy' ? `only ${eStr(row.energyJ)} is left here, and a ${esc(a.name.toLowerCase())} needs ${eStr(sc.minJ)}`
-      : v.reason === 'Hold is off the reticle' ? 'the hold is off the reticle: lower the power or dial the turret'
-      : `only ${Math.round(sc.p * 100)} % of shots would hit the ${fx(kzCm, 1)} cm ${zoneName(zone)} zone, and you want ${Math.round(S.shotCheck.threshold * 100)} %`;
-    const fixTxt = span ? (R > span.last ? ` Fine within ${span.last} m.` : R < span.first ? ` Fine from ${span.first} m.` : '') : '';
-    let otherTxt = '';
-    if (v.reason !== 'Hold is off the reticle') {
-      const other = zone === 'head' ? 'heart' : 'head';
-      try { const o = shotRows(p, [R], a, other)[0]; if (o && o.reached && o.ok) otherTxt = ` The ${zoneName(other)} zone would be a take here.`; } catch (e) { /* skip the tip */ }
-    }
-    html += `<div class="banner warn"><b>Pass:</b> ${why2}.${fixTxt}${otherTxt}</div>`;
+    const why2 = v.reason === 'Too little energy' ? `Only ${eStr(row.energyJ)} is left here, and a ${esc(a.name.toLowerCase())} needs ${eStr(sc.minJ)}.`
+      : v.reason === 'Hold is off the reticle' ? 'The hold is off the reticle: lower the power or dial the turret.'
+      : `Only ${Math.round(sc.p * 100)} % of shots would hit the ${fx(kzCm, 1)} cm ${zoneName(zone)}, and you want ${Math.round(S.shotCheck.threshold * 100)} %.`;
+    html += `<div class="banner warn"><b>Pass at ${fx(R, 0)} m.</b> ${why2}${spans ? ` ${takeAdvice(spans, zone, R)}` : ''}</div>`;
   } else if (!a && !v.ok) {
     html += `<div class="banner warn"><b>Too little energy:</b> ${eStr(row.energyJ)} here; you set ${fx(S.shotCheck.minNoneFtlb, 0)} ft-lb.</div>`;
   }
@@ -466,7 +508,7 @@ function renderShoot() {
     `<div><dt>Energy at target</dt><dd>${eStr(row.energyJ)} <small>${eAlt(row.energyJ)}</small></dd></div>` +
     `<div><dt>Speed at target</dt><dd>${vStr(row.v)} <small>${fx(row.tof * 1000, 0)} ms</small></dd></div>` +
     `<div><dt>If the wind is 1 m/s off</dt><dd>${fx(sc.driftPer1, 1)} <small>cm out here</small></dd></div>` +
-    `<div><dt>Dial from the zero</dt><dd>${adv.need === 0 ? 'None' : cap1(clicksText(adv.need))} <small>${fx(Math.abs(row.holdMrad), 2)} mrad</small></dd></div>` +
+    `<div><dt>Dial from the zero</dt><dd>${adv.dead || adv.need === 0 ? 'Not needed' : cap1(clicksText(adv.need))} <small>${fx(Math.abs(row.holdMrad), 2)} mrad</small></dd></div>` +
     `</dl>`;
   if (!scope.ffp && scope.min !== scope.max) {
     const mags = [...new Set([scope.min, 8, 10, 12, 16, 20, scope.max].filter(x => x >= scope.min && x <= scope.max))].sort((x, y) => x - y);
@@ -648,6 +690,7 @@ function renderChart() {
       (a ? `<td class="${r.ok ? 'ok' : 'no'}">${r.ok ? 'Take' : 'Pass'}<span class="pct"> ${Math.round(r.p * 100)}%</span></td>` : '') + `</tr>`;
   }
   $('chartTable').innerHTML = h + '</tbody>';
+  renderPocketCard(p, ranges);
   try {
     const hits = B.rangesForHolds(cfgFor(p, { windSpeed: 0 }), MARK_ROWS.map(([mk]) => mk * m + tM), Math.min(160, Math.max(100, to)), 0.1);
     $('marksSub').textContent = `At ${fx(p.mag, 0)}×${t ? `, turret on ${turretText(t)}` : ''}, no wind, today's weather.`;
@@ -659,6 +702,23 @@ function renderChart() {
     });
     $('marksTable').innerHTML = tb + '</tbody>';
   } catch (e) { $('marksTable').innerHTML = ''; }
+}
+
+// A pocket card about 74 x 105 mm (A7): clicks and holds at this power for the chart's distances, no wind,
+// turret on zero, with the side-focus setting. Printed on its own from Chart.
+function renderPocketCard(p, ranges) {
+  const box = $('pocketCard'); if (!box) return;
+  const list = ranges.slice(0, 11), m = mpm(p, p.mag), click = scopeOf(p).clickMrad, pr = projOf(p);
+  let rows;
+  try { rows = B.solve(cfgFor(p, { windSpeed: 0, angleDeg: 0 }), list).rows; } catch (e) { box.innerHTML = ''; return; }
+  const body = rows.map(r => {
+    if (!r.reached) return `<tr><th scope="row">${fx(r.range, 0)}</th><td colspan="3">not reached</td></tr>`;
+    const up = dialClicks(r.holdMrad, 0, click).up, sf = focusOf(p, r.range);
+    return `<tr${Math.abs(r.range - p.zeroM) < 0.01 ? ' class="z"' : ''}><th scope="row">${fx(r.range, r.range % 1 ? 1 : 0)}</th><td>${up ? `${Math.abs(up)} ${up > 0 ? 'up' : 'down'}` : 'none'}</td><td>${holdWords(r.holdMrad / m)}</td><td>${esc(sf.short)}${sf.unit ? ` ${sf.unit}` : ''}</td></tr>`;
+  }).join('');
+  box.innerHTML = `<div class="pch"><b>${esc(p.name)}</b><span>${esc(pr.name)}, zero ${fx(p.zeroM, 0)} m</span><span class="pcp">Holds at ${fx(p.mag, 0)}×, no wind, turret on zero</span></div>` +
+    `<table class="pct"><thead><tr><th scope="col">m</th><th scope="col">Clicks</th><th scope="col">Hold</th><th scope="col">Focus</th></tr></thead><tbody>${body}</tbody></table>` +
+    `<p class="pcf">${p.speedTrued ? '' : `Speed ${vStr(p.v0)} is an estimate: true it on paper first. `}Holdover ${VERSION}, ${new Date().toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}.</p>`;
 }
 
 // ---------------- weather ----------------
@@ -815,9 +875,33 @@ function renderSetup() {
   renderAnimalEditor();
   $('themeSel').value = S.theme; $('eUnit').value = S.units.e;
   $('verNote').textContent = `Version ${VERSION}${APP ? ' (Android app)' : ''}. ` + (APP ? 'Everything except "Get weather here" works with no signal.' : isStandalone() ? 'Installed: it works with no signal.' : `To use it with no signal, install it: ${installHowTo()}.`);
+  renderSetupSummary();
   $('credits').innerHTML = 'Animal silhouettes from PhyloPic, public domain: ' + creditsList().map(c => `${esc(c.taxon)} by ${esc(c.by)}`).join('; ') +
     '. Icons: Phosphor Icons (MIT). Typeface: Libre Franklin (SIL Open Font License). Weather: Open-Meteo.';
 }
+let setupOpen = null;
+const flag = t => ` <span class="flag">${t}</span>`;
+function renderSetupSummary() {
+  const p = P(), pr = projOf(p), sc = scopeOf(p), thr = Math.round(S.shotCheck.threshold * 100);
+  const edited = Object.keys(S.animalOverrides).filter(k => Object.keys(S.animalOverrides[k] || {}).length).length;
+  const sum = {
+    profile: esc(p.name) + (S.profiles.length > 1 ? `, ${S.profiles.indexOf(p) + 1} of ${S.profiles.length}` : ''),
+    rifle: vStr(p.v0) + (p.speedTrued ? ', trued' : flag('estimate')),
+    pellet: esc(pr.name),
+    scope: `${esc(sc.name.replace(' Compact', '').replace(' AMX IR', '').replace(' AMX', ''))}, zero ${fx(p.zeroM, 0)} m, height ${fx(p.sightHeightCm, 1)} cm` + (p.scopeHeightMeasured ? '' : flag('guess')),
+    shot: `Take it at ${thr} % inside` + (spreadSigma(p).src.startsWith('an estimate') ? flag('spread estimate') : ''),
+    animals: `${ANIMALS.length} kinds, ${edited ? `${edited} edited by you` : 'typical sizes'}`,
+    display: `${{ auto: 'Follows the phone', light: 'Light', dark: 'Forest night' }[S.theme] || 'Follows the phone'}, energy in ${S.units.e === 'ftlb' ? 'ft-lb' : 'joules'}`,
+    backup: 'Copy, share or restore'
+  };
+  for (const [k, v] of Object.entries(sum)) {
+    $('sum-' + k).innerHTML = v;
+    const open = setupOpen === k, row = document.querySelector(`.srow[data-sec="${k}"]`);
+    row.setAttribute('aria-expanded', String(open));
+    $('sec-' + k).hidden = !open;
+  }
+}
+
 function renderAnimalEditor() {
   const id = $('anSel').value || ANIMALS[0].id;
   const a = animalById(id), base = ANIMALS.find(x => x.id === id);
@@ -859,7 +943,68 @@ function renderCheck() {
   if (!$('rcMag').value) $('rcMag').value = fx(p.mag, 0);
   if (!tvTurretTouched) setVal('tvTurret', String(turretOf(p)));
   $('tvHoldLbl').firstChild.textContent = `Held (marks below centre at ${fx(p.mag, 0)}×)`;
-  renderGroups(); renderTrue(); renderRc(); renderSh();
+  renderGroups(); renderTrue(); renderRc(); renderSh(); renderSeason();
+}
+// Ready for the season: five paper checks, in the order they are done, each with what is known now.
+let openTool = null;
+const shortDate = ts => new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short' });
+const sideClicks = n => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'click' : 'clicks'} ${n > 0 ? 'right' : 'left'}`;
+// The latest group shot at the zero distance with the turret on zero and the centre held: where it landed.
+function zeroGroup(p) {
+  const gs = (p.groups || []).filter(g => Math.abs(g.R - p.zeroM) <= 1 && !num(g.held) && !num(g.turret)).sort((a, b) => b.when - a.when);
+  const g = gs[0];
+  if (!g) return null;
+  const mmPerClick = p.zeroM * scopeOf(p).clickMrad; // one click at the zero distance, in mm
+  return { g, up: Math.round(-g.cyMm / mmPerClick), right: Math.round(-g.cxMm / mmPerClick) };
+}
+function seasonChecks(p) {
+  const sc = scopeOf(p), mag = fx(p.mag, p.mag % 1 ? 1 : 0), zg = zeroGroup(p);
+  const zeroOn = zg && Math.abs(zg.up) <= 1 && Math.abs(zg.right) <= 1;
+  const zeroDone = (p.zeroCheckedAt && (!zg || zg.g.when <= p.zeroCheckedAt || zeroOn)) || zeroOn;
+  const sig = spreadSigma(p), meas = num((p.subtension || {})[String(p.mag)]);
+  return {
+    height: { done: !!p.scopeHeightMeasured, sub: p.scopeHeightMeasured ? `Measured: ${fx(p.sightHeightCm, 1)} cm${p.scopeHeightAt ? `, ${shortDate(p.scopeHeightAt)}` : ''}.` : `${fx(p.sightHeightCm, 1)} cm is a guess; it sets close holds.` },
+    zero: { done: !!zeroDone, title: `Zero at ${fx(p.zeroM, 0)} m`,
+      sub: zeroDone ? (zeroOn && (!p.zeroCheckedAt || zg.g.when > p.zeroCheckedAt) ? `Group on the bull, ${shortDate(zg.g.when)}.` : `Checked ${shortDate(p.zeroCheckedAt)}.`)
+        : zg ? `Last group ${fx(Math.hypot(zg.g.cxMm, zg.g.cyMm), 0)} mm off the bull: open for the fix.` : 'Not checked yet.' },
+    groups: { done: (p.groups || []).length > 0 || num(S.shotCheck.sigmaMrad) > 0,
+      sub: (p.groups || []).length ? `${p.groups.length} ${p.groups.length === 1 ? 'group' : 'groups'}, last ${shortDate(Math.max(...p.groups.map(g => g.when)))}: spread ${fx(sig.v, 2)} mrad.`
+        : num(S.shotCheck.sigmaMrad) > 0 ? `Spread typed in Setup: ${fx(sig.v, 2)} mrad.` : 'None yet, so take it or pass uses an estimate.' },
+    reticle: { done: !!sc.ffp || Number.isFinite(meas), title: `Reticle at ${mag}×`,
+      sub: sc.ffp ? 'First focal plane: right at every power.' : Number.isFinite(meas) ? `Measured: 1 mark is ${fx(meas, 3)} mrad.` : `Not checked: the marks are exact only at ${fx(sc.calMag, 0)}×.` },
+    speed: { done: !!p.speedTrued, sub: p.speedTrued ? `Trued: ${vStr(p.v0)}${p.speedTruedAt ? `, ${shortDate(p.speedTruedAt)}` : ''}.` : `${vStr(p.v0)} is an estimate.` }
+  };
+}
+function renderSeason() {
+  const p = P(), ck = seasonChecks(p), keys = Object.keys(ck), n = keys.filter(k => ck[k].done).length;
+  $('seasonIntro').textContent = `Five checks on paper, before the season and after any knock. ${n === 0 ? 'None done yet.' : n === keys.length ? 'All done.' : `${n} of ${keys.length} done.`}`;
+  for (const k of keys) {
+    const row = $('chk-' + k), c = ck[k];
+    row.classList.toggle('done', c.done);
+    row.querySelector('.chkmark').innerHTML = c.done ? icon('check') : '';
+    if (c.title) row.querySelector('b').textContent = c.title;
+    row.querySelector('.chks').textContent = c.sub;
+    const b = row.querySelector('[data-tool]'), open = openTool === k;
+    b.setAttribute('aria-expanded', String(open));
+    b.textContent = open ? 'Close' : b.dataset.label;
+    $('tool-' + k).hidden = !open;
+  }
+  // the zero check: how to shoot it, and the fix when the last group at the zero distance missed
+  const zg = zeroGroup(p), click = scopeOf(p).clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA';
+  $('zeroHow').textContent = `Shoot 5 shots at ${fx(p.zeroM, 0)} m off a rest, turret on zero, crosshair centre on the bull. If the middle of the group is on the bull, the zero is good.`;
+  if (!zg) $('zeroOut').innerHTML = '';
+  else {
+    const g = zg.g, on = Math.abs(zg.up) <= 1 && Math.abs(zg.right) <= 1;
+    const where = `${fx(Math.abs(g.cyMm), 0)} mm ${g.cyMm < 0 ? 'low' : 'high'}, ${fx(Math.abs(g.cxMm), 0)} mm ${g.cxMm < 0 ? 'left' : 'right'}`;
+    const fix = 'dial ' + [zg.up ? clicksText(zg.up) : '', zg.right ? sideClicks(zg.right) : ''].filter(Boolean).join(' and ');
+    $('zeroOut').innerHTML = on ? `<div class="banner info">Last group at ${fx(g.R, 0)} m, ${shortDate(g.when)}: ${where}. That is on the bull.</div>`
+      : `<div class="banner note"><b>Last group at ${fx(g.R, 0)} m, ${shortDate(g.when)}: ${where}.</b> To move the zero, ${fix} (${click} clicks), then set the turret caps back to zero and shoot another group to confirm.</div>`;
+  }
+}
+function toggleTool(k) {
+  openTool = openTool === k ? null : k;
+  renderSeason();
+  if (openTool) $('chk-' + k).scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function renderGroups() {
   const p = P(), gs = p.groups || [];
@@ -916,16 +1061,16 @@ function renderSh() {
   const h = (tot - tube / 2 - bar / 2) / 10;
   out.innerHTML = h > 0 && h < 20 ? `<div class="banner info">Scope height <b>${fx(h, 2)} cm</b><br><button class="btn primary" type="button" id="shApply" data-v="${h}">Use this scope height</button></div>` : `<div class="banner warn">That gives ${fx(h, 1)} cm, which can't be right.</div>`;
 }
-function startMeasure() {
+function startMeasure(dist) {
   const p = P(), pr = projOf(p);
   openMeasure({
-    distance: S.range >= 10 ? Math.round(S.range) : 30, side: 160, calibre: pr.diaMm || 5.5, mag: fx(p.mag, 0), heldMarks: 0, turret: turretOf(p),
+    distance: dist > 0 ? Math.round(dist) : S.range >= 10 ? Math.round(S.range) : 30, side: 160, calibre: pr.diaMm || 5.5, mag: fx(p.mag, 0), heldMarks: 0, turret: turretOf(p),
     onSave: g => { p.groups = [...(p.groups || []), g]; save(); render(); },
     onTrue: g => {
       showTab('check');
       $('tvR').value = fx(g.R, 0); $('tvCm').value = fx(Math.abs(g.cyMm) / 10, 1); $('tvDir').value = g.cyMm >= 0 ? '1' : '-1'; $('tvHold').value = fx(g.held, 1);
       $('tvTurret').value = String(Math.round(g.turret || 0)); tvTurretTouched = true;
-      renderTrue(); $('trueCard').scrollIntoView({ block: 'start' });
+      openTool = 'speed'; renderTrue(); renderSeason(); $('chk-speed').scrollIntoView({ block: 'start' });
     }
   });
 }
@@ -1139,6 +1284,7 @@ function bind() {
     if (b.dataset.act === 'focus') { openFocusSheet(); return; }
     if (b.dataset.tset !== undefined) { setTurret(num(b.dataset.tset)); return; }
     if ('ready' in b.dataset) { S.backCheck = null; save(); render(); return; }
+    if (b.dataset.setzone) { S.target.zone = b.dataset.setzone; S.zoomPref = null; save(); render(); return; }
     if ('howto' in b.dataset) { showHowTo(); return; }
     if (b.dataset.go) { showTab(b.dataset.go); }
   });
@@ -1189,7 +1335,10 @@ function bind() {
   for (const [id, k] of [['chFrom', 'from'], ['chTo', 'to'], ['chStep', 'step']]) {
     $(id).addEventListener('change', () => { const v = num($(id).value); if (v > 0) { S.chart[k] = v; save(); renderChart(); } });
   }
-  $('printBtn').addEventListener('click', () => { if (APP && APP.print) APP.print(); else window.print(); });
+  // the chart prints as a page; the pocket card prints alone, at its own size, to cut out
+  const doPrint = card => { document.body.classList.toggle('print-card', card); if (APP && APP.print) APP.print(); else window.print(); };
+  $('printBtn').addEventListener('click', () => doPrint(false));
+  $('cardPrint').addEventListener('click', () => doPrint(true));
   $('wxFetch').addEventListener('click', fetchWeather);
   $('wxGps').addEventListener('click', gpsAltitude);
   const condNum = (id, fn) => $(id).addEventListener('input', () => {
@@ -1223,9 +1372,15 @@ function bind() {
       save(); render();
     }
   });
-  const pNum = (id, fn, after) => $(id).addEventListener('input', () => { const v = num($(id).value); if (Number.isFinite(v)) { fn(P(), v); save(); if (after) after(); } });
+  const pNum = (id, fn, after) => $(id).addEventListener('input', () => { const v = num($(id).value); if (Number.isFinite(v)) { fn(P(), v); save(); renderSetupSummary(); if (after) after(); } });
+  $('v-setup').addEventListener('click', e => {
+    const b = e.target.closest('.srow'); if (!b) return;
+    setupOpen = setupOpen === b.dataset.sec ? null : b.dataset.sec;
+    renderSetupSummary();
+    if (setupOpen) b.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
   $('profSel').addEventListener('change', () => { S.activeId = $('profSel').value; save(); renderSetup(); });
-  $('profName').addEventListener('input', () => { P().name = $('profName').value.slice(0, 40) || 'Profile'; save(); });
+  $('profName').addEventListener('input', () => { P().name = $('profName').value.slice(0, 40) || 'Profile'; save(); renderSetupSummary(); });
   $('profNew').addEventListener('click', () => { const p = { ...clone(DEFAULT_PROFILE), id: uid(), name: 'New profile', groups: [] }; S.profiles.push(p); S.activeId = p.id; save(); renderSetup(); });
   $('profDup').addEventListener('click', () => { const p = { ...clone(P()), id: uid() }; p.name = (p.name + ' copy').slice(0, 40); S.profiles.push(p); S.activeId = p.id; save(); renderSetup(); });
   $('profDel').addEventListener('click', () => {
@@ -1237,7 +1392,7 @@ function bind() {
   pNum('v0', (p, v) => { const ms = S.units.v === 'fps' ? B.fpsToMs(v) : v; if (ms > 20 && ms < 600) p.v0 = ms; }, renderSetupLight);
   $('vUnit').addEventListener('change', () => { S.units.v = $('vUnit').value; save(); renderSetup(); });
   pNum('rifleJ', (p, v) => { if (v > 0) p.rifleEnergyJ = v; });
-  $('v0Trued').addEventListener('change', () => { P().speedTrued = $('v0Trued').checked; save(); });
+  $('v0Trued').addEventListener('change', () => { const p = P(); p.speedTrued = $('v0Trued').checked; if (p.speedTrued) p.speedTruedAt = Date.now(); save(); renderSetupSummary(); });
   $('v0FromJ').addEventListener('click', () => {
     const p = P(), pr = projOf(p);
     if (!(p.rifleEnergyJ > 0)) return;
@@ -1247,7 +1402,7 @@ function bind() {
   pNum('calMag', (p, v) => { if (v > 0 && v <= 60) p.calMag = v; });
   pNum('sh', (p, v) => { if (v >= 0 && v < 20) p.sightHeightCm = v; });
   pNum('zero', (p, v) => { if (v >= 2 && v < 300) p.zeroM = v; });
-  $('shMeasured').addEventListener('change', () => { P().scopeHeightMeasured = $('shMeasured').checked; save(); });
+  $('shMeasured').addEventListener('change', () => { const p = P(); p.scopeHeightMeasured = $('shMeasured').checked; if (p.scopeHeightMeasured) p.scopeHeightAt = Date.now(); save(); renderSetupSummary(); });
   $('sfUnit').addEventListener('change', () => { P().sfUnit = $('sfUnit').value; save(); renderSfNote(); });
   $('sfMarks').addEventListener('input', () => { P().sfMarks = $('sfMarks').value.slice(0, 600); save(); renderSfNote(); });
   const zaRead = () => {
@@ -1294,7 +1449,7 @@ function bind() {
   });
   anNum('anLen', 'len', 5, 150); anNum('anFtlb', 'ftlb', 1, 200); anNum('anHead', 'head', 0.3, 20); anNum('anHeart', 'heart', 0.5, 40);
   $('anReset').addEventListener('click', () => { delete S.animalOverrides[$('anSel').value]; save(); renderAnimalEditor(); });
-  $('themeSel').addEventListener('change', () => { S.theme = $('themeSel').value; save(); applyTheme(); });
+  $('themeSel').addEventListener('change', () => { S.theme = $('themeSel').value; save(); applyTheme(); renderSetupSummary(); });
   $('eUnit').addEventListener('change', () => { S.units.e = $('eUnit').value; save(); renderSetup(); });
   $('expCopy').addEventListener('click', async () => {
     if (APP && APP.copy) { APP.copy(JSON.stringify(S)); $('bkMsg').textContent = 'Backup copied. Paste it into a note or a message to yourself.'; return; }
@@ -1316,7 +1471,10 @@ function bind() {
     } catch (e) { $('bkMsg').textContent = 'That text is not a Holdover backup.'; }
   });
   $('printTarget').addEventListener('click', () => { location.href = 'target.html'; });
-  $('measureBtn').addEventListener('click', startMeasure);
+  $('measureBtn').addEventListener('click', () => startMeasure());
+  $('seasonCard').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) toggleTool(b.dataset.tool); });
+  $('zeroGood').addEventListener('click', () => { P().zeroCheckedAt = Date.now(); openTool = null; save(); renderCheck(); });
+  $('zeroMeasure').addEventListener('click', () => startMeasure(P().zeroM));
   $('groupsList').addEventListener('click', e => {
     const t = e.target.closest('[data-gdel]'); if (!t) return;
     const p = P(); p.groups.splice(num(t.dataset.gdel), 1); save(); renderCheck();
@@ -1326,11 +1484,11 @@ function bind() {
   $('tvOut').addEventListener('click', e => {
     const t = e.target.closest('#tvApply'); if (!t) return;
     const p = P();
-    if (t.dataset.v) { p.v0 = Math.round(num(t.dataset.v) * 10) / 10; p.speedTrued = true; }
+    if (t.dataset.v) { p.v0 = Math.round(num(t.dataset.v) * 10) / 10; p.speedTrued = true; p.speedTruedAt = Date.now(); }
     else if (t.dataset.bc) {
       const pr = projOf(p), bc = Math.round(num(t.dataset.bc) * 10000) / 10000;
       const x = { ...clone(pr), id: 'my-' + uid(), name: `${pr.name.replace(/ \(trued.*\)$/, '')} (trued ${new Date().toLocaleDateString()})`, bc, src: `Trued on paper from ${pr.bc} ${pr.model}.` };
-      S.myProjectiles.unshift(x); p.projectileId = x.id; p.speedTrued = true;
+      S.myProjectiles.unshift(x); p.projectileId = x.id; p.speedTrued = true; p.speedTruedAt = Date.now();
     }
     save(); $('tvCm').value = ''; renderCheck();
   });
@@ -1343,7 +1501,7 @@ function bind() {
   ['shTotal', 'shTube', 'shBarrel'].forEach(id => $(id).addEventListener('input', renderSh));
   $('shOut').addEventListener('click', e => {
     const t = e.target.closest('#shApply'); if (!t) return;
-    const p = P(); p.sightHeightCm = Math.round(num(t.dataset.v) * 100) / 100; p.scopeHeightMeasured = true; save();
+    const p = P(); p.sightHeightCm = Math.round(num(t.dataset.v) * 100) / 100; p.scopeHeightMeasured = true; p.scopeHeightAt = Date.now(); save(); renderSeason();
     $('shOut').innerHTML = `<div class="banner info">Scope height set to ${fx(p.sightHeightCm, 2)} cm.</div>`;
   });
 }

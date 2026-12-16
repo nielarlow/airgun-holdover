@@ -206,7 +206,7 @@ The world refuses the category defaults of a hunting app: no dark tactical HUD, 
 
 **Key Characteristics:**
 - Ivory plate paper under forest ink; sand as the mount and the selection.
-- True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals.
+- True-size public-domain silhouettes on the real AMX geometry, never icons standing in for animals; the plate names the mark to use, in the same sand as the answer.
 - One workhorse grotesque (Libre Franklin) with tabular, lining figures for every measurement.
 - Flat, tonal layering; one soft shadow for things that slide over the page.
 - Top to bottom: inputs first, the answer straight under them, the plate last; nothing docked over the content but the tab bar, all inside a 360 x 720 screen.
@@ -274,7 +274,7 @@ A natural, low-chroma palette of forest greens on warm paper, with one warm sand
 
 Phone-first, one column, content at most 640px wide with a 14px gutter. Only the five-tab bar (Hunt, Target, Chart, Weather, Setup) is fixed to the screen; everything else scrolls in one stack that reads once from the top, in the order a shot is set up, so the eye never jumps between a header, a footer and pop-ups.
 
-After a break of 8 hours or more, a Before-you-shoot card sits at the very top of Hunt and Target until the hunter taps Ready; it pushes the stack down while it is there. Hunt, for instant answers in the field, is otherwise a fixed first-viewport composition: the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the Shot Inputs (range with side focus, power with turret, wind with slope), the answer (aim point with the verdict pill beside it, the hold line, the turret line), then the plate. Below the fold, most important first: the Pass reason, energy and speed, holds at other powers, notes, the profile and air rows, then How to use it. Target, a calmer page for paper at known distances, opens with the target faces, the same Shot Inputs plus eight quick distances, the Set-up List and the target face on the reticle, then the cards for measuring groups, truing, checking the reticle and the scope height. Chart opens with its dial pairs above the table; Weather opens with the conditions line, then the weather card and the wind forecast; Setup runs profile, rifle, pellet, scope, shot check, animals, display and back up.
+After a break of 8 hours or more, a Before-you-shoot card sits at the very top of Hunt and Target until the hunter taps Ready; it pushes the stack down while it is there. Hunt, for instant answers in the field, is otherwise a fixed first-viewport composition: the species index strip (one-line chips that always leave a partial chip peeking), the kill-zone and pose switches side by side, the Shot Inputs (range with side focus, power with turret, wind with slope), the answer (aim point with the verdict pill beside it, the hold line, the turret line), then the plate. Below the fold, most important first: where it is a take (head and heart-lung bars on one distance scale), the Pass reason with what to do, energy and speed, holds at other powers, notes, the profile and air rows, then How to use it. Target, a calmer page for paper at known distances, opens with the target faces, the same Shot Inputs plus seven quick distances, the Set-up List and the target face on the reticle, then the Season Checklist (scope height, zero, groups, reticle at your power, speed), each check opening its tool under its row. Chart opens with its dial pairs above the table, then where each mark is on and the Pocket Card; Weather opens with the conditions line, then the weather card and the wind forecast; Setup is one screen of rows in two groups (profile, rifle, pellet, scope; shot check, animals, display, back up), each opening its fields in place.
 
 The scope circle on Hunt is sized to the viewport height (100svh minus 493px, between 210 and 360px), so the whole plate shows above the tab bar on his OPPO's 360 x 720 app area, and the answer row keeps a 66px minimum so the plate does not jump when a fine offset appears. Other tabs stack cards with 12px between them; forms use two- or three-column grids whose fields align at the bottom. On narrow phones the chart drops its centimetre and energy columns.
 
@@ -338,6 +338,21 @@ The wind sheet starts with "How strong is it?": six 58px tiles in two columns, C
 ### How To Use It
 A collapsed card at the foot of Hunt with seven steps in screen order (animal, distance, side focus, power, turret, wind and slope, aim) and one line on the check after a break.
 
+### Mark Label
+On the plate, a sand label with a small diamond pointer names the feature the answer names ("1½ bar", "1st dot", "Post line 7 up") and points at its end, 13px/800, on the side away from the target, only where it fits inside the glass. The name in the answer carries the same sand behind it.
+
+### Take-It Bars
+Under the plate when an animal is chosen: "Where it's a take for a rabbit" with "now 52 m", then a row per kill zone (14px name, 13px range) with a 14px pill track: the take range filled (forest for the chosen zone, faded sage for the other), a 2px ink line at the current distance, and an axis every 20 m. A tap on a row picks that zone. While an input is changing, the bars wait for the taps to stop.
+
+### Season Checklist
+On Target: "Ready for the season", how many of five checks are done, then a row per check: a 22px status disc (moss ring to do; forest with an ivory tick done), the check in 16px/800 with a 14px line of what is known, and a mini button (Measure, Check, True it) that opens the tool under the row and becomes Close. The zero check reads the last group at the zero distance and gives the clicks to move the zero.
+
+### Setup Rows
+Setup is two cards of rows under 20px headings: a 14px label column, the value in 16px with sand flags for estimates and guesses, and a caret that turns when the part opens in place under its row.
+
+### Pocket Card
+A printable A7 card (74 by 105 mm) on Chart: rifle, pellet and zero, the power, then clicks, hold and side focus by distance with the zero row tinted, and a dated footer. On screen it keeps the 12px floor; on paper it is set at 7.5 to 11pt with a dashed cut line, printed alone on A4.
+
 ### Context Rows
 Under the details on Hunt, two full-width rows show the profile and the air the answer was worked out for; a tap goes to Setup or Weather. They replace the old top bar, so the answer still says what it assumed.
 
@@ -359,11 +374,14 @@ Keypad, power, turret (steppers, presets, Dialled for this distance, Back to zer
 - **Do** label the plate in its four corners: kill zone with its diameter (top left), the shot-spread share (top right), zoom (bottom left), scale bar (bottom right).
 - **Do** give every pressable a 160 ms press-in (scale 0.97; 0.98 for large targets) on the ease-out curve.
 - **Do** keep field controls at least 40 px in both directions, and 44 px or more wherever the 360 x 720 budget allows (species chips, range steppers, keypad keys).
-- **Do** write the hold as the reticle feature first ("2nd dot", "1½ bar") and the offset second ("0.2 higher").
+- **Do** write the hold as the reticle feature first ("2nd dot", "1½ bar") and the offset second ("0.2 higher"), and label that feature on the plate in the same sand as its name in the answer.
+- **Do** show where a Pass becomes a take, for both kill zones, on one distance scale, and say what to do ("Get within 22 m for the head, or within 42 m for heart-lung").
+- **Do** keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place.
 
 ### Don't:
 - **Don't** scatter inputs across a top bar, a bottom dock and pop-up tiles; one stack, read once from the top.
 - **Don't** make the hunter turn what he sees into numbers first: wind starts from its feel (calm to strong), the exact speed comes second.
+- **Don't** make the hunter wait on a tap: work out slow answers (where it is a take) after the taps stop, and keep the verdict instant.
 - **Don't** use a dark tactical HUD, neon numerals, camouflage or military stencil type; the user rejected tactical and military looks.
 - **Don't** use red for anything but Pass, and don't fill warnings with the Pass wash.
 - **Don't** use text glyphs as icons (plus-minus signs, arrows, ticks); use Phosphor icons or words.

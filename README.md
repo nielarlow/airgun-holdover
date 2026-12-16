@@ -8,7 +8,11 @@ groups from a photo of a printed target. Version 2.2 reads from the top down, in
 shot, and has a quick turret setting: dial 10 clicks up, set the turret to 10, and every hold counts from
 there. Version 2.3 is made for someone who shoots now and then: after a break it clears last time's wind
 and slope and asks you to check the turret and the power, the wind can be set by feel, the wording is
-plainer, and there is a short "How to use it" inside the app.
+plainer, and there is a short "How to use it" inside the app. Version 2.4 names the AMX mark you aim
+with on the reticle picture. It shows on one distance scale where the animal is a take, for the head and
+for heart-lung, and a pass says what to do. The paper checks for the season are now one list, and it
+works out how many clicks move the zero. Setup fits on one screen, and the Chart prints a pocket card
+of clicks and holds.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
@@ -59,8 +63,12 @@ the screen. The steps are also inside the app: **How to use it**, at the bottom 
   hold in marks and centimetres, then the turret line ("Or dial 6 up" with a **Dialled** button). The pill
   says **Take it** or **Pass** with the share of shots that would land in the kill zone and, on a pass,
   the distance it becomes fine. The picture is your AMX reticle at that power, with the animal to scale
-  where the hold puts it; small kill zones zoom the centre automatically. Below it: energy, speed, holds
-  at other powers, and the profile and weather the answer was worked out for.
+  where the hold puts it and the mark you aim with named beside it on the glass; small kill zones zoom
+  the centre automatically. Straight under the picture, two bars show where the animal is a take, for
+  the head and for heart-lung, on one distance scale with a line where you are now (tap a bar to switch
+  to that zone). On a pass the words say what to do, such as "Get within 22 m for the head, or within
+  42 m for heart-lung". Below that: energy, speed, holds at other powers, and the profile and weather
+  the answer was worked out for.
 - **Quick turret adjustment**: when you dial clicks on the turret (say 10 up), set the **Turret** input
   to the same: − and +, presets from 5 to 40 clicks, or **Dialled** for exactly the clicks this distance
   needs. From then on every hold, the picture, the chart, the target view and truing count from where the
@@ -72,32 +80,47 @@ the screen. The steps are also inside the app: **How to use it**, at the bottom 
 - **Target** (calm paper shooting at known distances): pick the paper (the printable Holdover target, or
   a 25, 50 or 100 mm bull), then the same inputs with eight quick distances, then the set-up list:
   turret (on zero, or the clicks for a centre hold), where to aim, wind, and how big your group should
-  be. The paper is drawn on your reticle true size, with the ring that holds 80 % of your shots. Below
-  that: print the measuring target, **measure a group** from a photo (drag the four dots onto the corner
-  markers, tap each hole; the app straightens the photo so the group comes out in real millimetres), true
-  the trajectory from a group (tell it how many clicks the turret was on), check the reticle at your
-  power and measure the scope height.
+  be. The paper is drawn on your reticle true size, with the ring that holds 80 % of your shots.
+- **Ready for the season** (in Target, under the paper): the five paper checks in the order you do
+  them. Each gets a tick and its date once done, and each opens its own tool under its row:
+  - **Scope height**: measure it.
+  - **Zero**: shoot five at the zero distance with the turret on zero. From that group the app says how
+    many clicks to dial, up or down and left or right, to move the zero.
+  - **Your groups**: measure a group from a photo (drag the four dots onto the corner markers, tap each
+    hole; the app straightens the photo so the group comes out in real millimetres).
+  - **Reticle at your power**: check it.
+  - **Speed**: true the trajectory from a group (tell it how many clicks the turret was on).
+
+  The measuring target prints from the same card.
 - **Chart**: holds, clicks and side-focus settings for set distances (counted from the turret when it is
   off zero), and the distance at which each AMX mark is on (like Hawke's booklet charts, but for your
-  rifle).
+  rifle). Then a **pocket card** about 7 by 10 cm. It holds clicks, holds at your power and the side
+  focus for the chart's first 11 distances, with no wind and the turret on zero. **Print the pocket
+  card** prints it alone on A4 (print at 100 %), ready to cut out and carry or tape to the stock.
 - **Weather**: GPS + Open-Meteo for temperature, station pressure, humidity and a wind forecast you can
   use for the shot (taken down to shoulder height, about two-thirds of the forecast's 10 m wind); or GPS
   altitude with no signal; or type it in. Wind direction is a clock face (12 = from the target).
-- **Setup**, top to bottom: profile, rifle speed, pellet or slug, scope (zero, scope height, side-focus
-  wheel), how strict take it or pass is, every animal's size, kill zones and minimum energy, theme,
-  backup.
+- **Setup** fits on one screen in two short lists:
+  - *Your rifle and scope*: profile, rifle speed, pellet or slug, and the scope (zero, scope height,
+    side-focus wheel).
+  - *Shooting and the app*: how strict take it or pass is; every animal's size, kill zones and minimum
+    energy; the display; and backup.
+
+  Each row shows what is set now. A sand tag marks what is still a guess (the speed, the scope height,
+  the spread). Tap a row to open it.
 
 ## Before trusting it on game
 
-Three inputs are estimates until you check them:
+Four inputs are estimates until you check them. All four are on Target → **Ready for the season**,
+which ticks each one off as it is done:
 
 1. **Muzzle speed** (275 m/s with JSB Exact Jumbo 15.89 gr ≈ Gamo's 40 J rating). Without a
-   chronograph, shoot a group at 45-55 m and let Target → "True the trajectory from a group" set the speed.
-2. **Scope height** (5.0 cm default). Measure it (Target view).
+   chronograph, shoot a group at 45-55 m and let **Speed → True it** set the speed.
+2. **Scope height** (5.0 cm default). Measure it.
 3. **Reticle at your magnification**: the AMX dots are 1 mrad apart only at exactly 10×. Check the
-   power you hunt at (Target view).
+   power you hunt at.
 4. **Your spread** (0.28 mrad, about a 2.5 cm five-shot group at 30 m from a field position). Measure a
-   few groups (Target view); take it or pass also allows for ±1 m/s of wind you misjudged, ±0.5 m of range
+   few groups; take it or pass also allows for ±1 m/s of wind you misjudged, ±0.5 m of range
    (12 % when ranged by size) and ±4 m/s of shot-to-shot speed, all editable in Setup.
 
 **Vervet monkeys** are protected wildlife in South Africa: killing a damage-causing vervet needs a permit
@@ -119,7 +142,7 @@ from the provincial conservation authority, which can also set the method. Check
   measured value.
 - Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
 
-## Validation (`npm test`, 1006 checks)
+## Validation (`npm test`, 1023 checks)
 
 | Check | Result |
 |---|---|
@@ -131,6 +154,7 @@ from the provincial conservation authority, which can also set the method. Check
 | Turret: holds after dialling, clicks to centre, one answer on every screen, wording, solver end-to-end at 10-60 m | pass |
 | Back after a break and wind by feel: the break wording, the Beaufort bands at shoulder height | pass |
 | Take it or pass: hit probability against Monte Carlo, ellipse sizes, spread model, range by size | pass |
+| Mark names on the picture: the label beside each AMX dot, bar and post, never past the glass; what a pass says to do, in every case | pass |
 | Group measuring: homography round trips, straightening, group size and spread | pass; an end-to-end run on a synthetic, perspective-warped photo put every hole within 0.15 mm |
 
 Notes: JBM's online calculators have been retired, so py-ballisticcalc (validated against JBM by

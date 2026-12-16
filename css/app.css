@@ -182,6 +182,12 @@ body.shoot #reticleBox { width: min(100%, 360px, max(210px, calc(100vh - 493px))
 .aimring circle { fill: none; stroke: var(--accent); stroke-width: 2.4px; }
 .aimring .aimdot { fill: var(--accent); stroke: none; }
 .offlabel { fill: var(--pass); font-family: var(--font); font-weight: 700; }
+/* the aim point's name on the plate, pointing at its bar, dot or post line (same sand as the name in the answer) */
+.marktag { position: absolute; left: 0; top: 0; z-index: 1; padding: 2px 7px; border-radius: 8px; background: var(--sel); color: var(--ink);
+  font-size: 13px; line-height: 16px; font-weight: 800; white-space: nowrap; box-shadow: 0 1px 2px rgb(52 72 58 / .25); pointer-events: none; }
+.marktag::before { content: ''; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; margin-top: -4px; background: var(--sel); transform: rotate(45deg); z-index: -1; }
+.marktag.left::before { left: auto; right: -4px; }
+.point .mk { background: var(--sel); border-radius: 8px; padding: 0 6px; margin: 0 -6px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 /* the overlay glides between holds and tracks the finger exactly while dragging (plan 003) */
 .aimgroup, .animal, .killzone, .spread { transition: transform 180ms var(--ease-out); }
 .reticle.dragging .aimgroup, .reticle.dragging .animal, .reticle.dragging .killzone, .reticle.dragging .spread { transition: none; }
@@ -289,6 +295,7 @@ summary::-webkit-details-marker { display: none; }
 summary .ic { margin-left: auto; width: 18px; height: 18px; color: var(--ink-2); transition: transform 200ms var(--ease-out); }
 details[open] > summary .ic { transform: rotate(180deg); }
 .out { margin-top: 10px; }
+.card > details:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
 .projinfo { background: var(--tint); border-radius: var(--r-s); padding: 12px 14px; margin-top: 10px; font-size: 15px; }
 
 /* weather */
@@ -405,6 +412,16 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 @media print {
   #tabs, .noprint, .inputs, #v-shoot, #v-weather, #v-setup, #v-check { display: none !important; }
   #v-chart { display: block !important; }
+  body:not(.print-card) #cardBox { display: none !important; }
+  body.print-card #v-chart > :not(#cardBox) { display: none !important; }
+  body.print-card #cardBox > :not(.pcwrap) { display: none !important; }
+  body.print-card #cardBox { background: none; border: 0; padding: 0; }
+  body.print-card .pcwrap { justify-content: flex-start; margin: 0; }
+  body.print-card .pcard { height: 105mm; min-height: 0; border: 0.3mm dashed #000; background: #fff; color: #000; }
+  body.print-card .pch span, body.print-card .pcf, body.print-card .pct thead th { color: #000; }
+  /* on paper the card is set in print sizes: on screen it keeps the 12 px floor */
+  .pch b { font-size: 11pt; } .pch span { font-size: 8pt; } .pct { font-size: 9pt; } .pct thead th { font-size: 7.5pt; } .pcf { font-size: 7.5pt; }
+  body.print-card .pcard { gap: 2mm; } .pct th, .pct td { padding: 0.4mm 1mm; }
   body { background: #fff; color: #000; }
   .card { border: none; padding: 0; }
   #views { padding: 0; }
@@ -455,3 +472,65 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 .feelgrid button[aria-checked=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .feelgrid button[aria-checked=true] span { color: var(--on-accent); }
 #chartTable th small { font-size: 12px; }
+
+/* where it is a take: head and heart-lung on one distance scale, under the plate on Hunt; a tap picks the zone */
+.takebars { margin: 14px 2px 0; }
+.tbhead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+.tbhead h3 { margin: 0; font-size: 16px; line-height: 20px; font-weight: 800; color: var(--ink); }
+.tbhead span { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.tbrow { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 2px 0; border: 0; background: none; text-align: left; color: var(--ink); }
+.tbl { display: flex; flex-direction: column; }
+.tbl b { font-size: 14px; line-height: 17px; font-weight: 700; color: var(--ink-2); }
+.tbl small { font-size: 13px; line-height: 16px; color: var(--ink-2); }
+.tbrow.on .tbl b { color: var(--ink); font-weight: 800; }
+.tbtrack { position: relative; height: 14px; border-radius: 999px; background: var(--tint); }
+.tbfill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--sage); opacity: .55; }
+.tbrow.on .tbfill { background: var(--accent); opacity: 1; }
+.tbnow { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: var(--ink); }
+.tbaxis { position: relative; height: 18px; margin-left: 92px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.tbaxis span { position: absolute; top: 0; transform: translateX(-50%); }
+.tbaxis span:first-child, .tbaxis span:last-child { transform: none; }
+
+/* ready for the season: the paper checks, each opening its tool under its row (Target) */
+.season .chk { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 11px 0; border-top: 1px solid var(--hair); }
+.season > .sub { margin-bottom: 8px; }
+.chkmark { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--rule); display: grid; place-items: center; }
+.chkmark .ic { width: 14px; height: 14px; }
+.chk.done .chkmark { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chkt { display: flex; flex-direction: column; gap: 2px; }
+.chkt b { font-size: 16px; line-height: 20px; font-weight: 800; color: var(--ink); }
+.chks { font-size: 14px; line-height: 19px; color: var(--ink-2); }
+.btn.mini[aria-expanded=true] { background: var(--tint); }
+.season .sect { padding: 0 0 14px; }
+.season .sect > .sub:first-child { margin-top: 0; }
+
+/* setup: one row per part with what is set; the part opens under its row */
+.setgroup { padding: 0 14px; }
+.srow { display: grid; grid-template-columns: 96px minmax(0, 1fr) 18px; gap: 8px; align-items: center; width: 100%; min-height: 52px; padding: 6px 0;
+  border: 0; background: none; text-align: left; color: var(--ink); }
+.setgroup > .srow ~ .srow { border-top: 1px solid var(--hair); }
+.sl { font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.sv { font-size: 16px; line-height: 21px; color: var(--ink); }
+.flag { padding: 1px 7px; border-radius: 8px; background: var(--sel); color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
+.srow .ic { width: 18px; height: 18px; color: var(--ink-2); transition: transform 200ms var(--ease-out); }
+.srow[aria-expanded=true] .ic { transform: rotate(180deg); }
+.setgroup .sect { padding: 0 0 14px; }
+.setgroup .sect > label:first-child, .setgroup .sect > .row2:first-child label, .setgroup .sect > .sub:first-child { margin-top: 0; }
+.verline { margin: 4px 4px 0; font-size: 13px; }
+
+/* the pocket card: A7 on screen and on paper */
+.pcwrap { display: flex; justify-content: center; margin: 12px 0 2px; }
+.pcard { width: 74mm; min-height: 105mm; box-sizing: border-box; padding: 4mm 4.5mm; border: 1px solid var(--rule); border-radius: 12px; background: var(--raised); color: var(--ink);
+  display: flex; flex-direction: column; gap: 2.5mm; font-variant-numeric: tabular-nums lining-nums; overflow: hidden; }
+.pch { display: flex; flex-direction: column; gap: 0.6mm; }
+.pch b { font-size: 15px; line-height: 1.15; font-weight: 800; }
+.pch span { font-size: 12px; line-height: 1.25; color: var(--ink-2); }
+.pch .pcp { color: var(--ink); font-weight: 700; }
+.pct { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.25; }
+.pct th, .pct td { padding: 0.55mm 1mm; text-align: left; border-bottom: 1px solid var(--hair); }
+.pct thead th { font-size: 12px; font-weight: 800; color: var(--ink-2); border-bottom: 1.5px solid var(--ink); }
+.pct tbody th { font-weight: 800; }
+.pct td:nth-child(2) { font-weight: 700; }
+.pct th:last-child, .pct td:last-child { text-align: right; }
+.pct tr.z th, .pct tr.z td { background: var(--tint); }
+.pcf { margin: auto 0 0; font-size: 12px; line-height: 1.3; color: var(--ink-2); }

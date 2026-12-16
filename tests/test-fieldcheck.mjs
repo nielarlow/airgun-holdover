@@ -1,5 +1,5 @@
 // Help for a hunter who shoots now and then: the break since the app was last used, and wind by feel.
-import { BREAK_MS, breakText, SHOULDER, WIND_FEEL, windFeel } from '../js/fieldcheck.js';
+import { BREAK_MS, breakText, SHOULDER, WIND_FEEL, windFeel, takeAdvice } from '../js/fieldcheck.js';
 import { check, near, summary } from './harness.mjs';
 
 const H = 3600000, D = 24 * H;
@@ -22,4 +22,13 @@ check('band edges: 2.2 m/s is a breeze, 2.1 a light breeze', windFeel(2.2).id ==
 check('past strong it is too windy', windFeel(8).id === 'gale');
 check('every feel has a sign to look for', WIND_FEEL.every(f => f.cue.length > 5));
 
-export default summary('Back after a break, wind by feel');
+// What to do about a Pass
+const sp = { head: { first: 3, last: 22 }, heart: { first: 3, last: 42 } };
+check('too far for both: get within for the zone, or within for the other', takeAdvice(sp, 'head', 52) === 'Get within 22 m for the head, or within 42 m for heart-lung.');
+check('too far for the head, heart-lung a take: switch', takeAdvice(sp, 'head', 30) === 'Get within 22 m for the head, or switch to heart-lung, which is a take here.');
+check('heart-lung chosen and too far for both', takeAdvice(sp, 'heart', 50) === 'Get within 42 m for heart-lung, or within 22 m for the head.');
+check('no range works for the zone', takeAdvice({ head: null, heart: { first: 5, last: 30 } }, 'head', 40) === 'No range works for the head, or within 30 m for heart-lung.');
+check('too close', takeAdvice({ head: { first: 8, last: 20 }, heart: null }, 'head', 5) === 'Step back to 8 m or more for the head.');
+check('neither zone anywhere', takeAdvice({ head: null, heart: null }, 'heart', 30) === 'No range works for heart-lung.');
+
+export default summary('Back after a break, wind by feel, what to do about a pass');
