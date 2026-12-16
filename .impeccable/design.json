@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T11:07:45+00:00",
+  "generatedAt": "2026-12-16T12:23:31+00:00",
   "title": "Design System: Holdover",
   "extensions": {
     "colorMeta": {
@@ -503,6 +503,30 @@
       "css": ".ds-speed { max-width: 340px; background: #ECE5D4; border-radius: 16px; padding: 14px; box-shadow: inset 0 0 0 1px #87927B; font-family: 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-speed h2 { margin: 0 0 2px; font-size: 20px; font-weight: 750; } .ds-speed p { margin: 0; font-size: 15px; color: #4E654C; } .ds-speed .ds-row { display: flex; gap: 8px; margin-top: 8px; } .ds-speed button { min-height: 48px; padding: 4px 14px; border-radius: 12px; border: 1px solid #87927B; background: #FBFAF6; color: #2C3D31; font: 700 16px 'Libre Franklin', system-ui, sans-serif; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-speed .ds-use { flex: 1 1 auto; border: 0; background: #34483A; color: #F5F3EB; }"
     },
     {
+      "name": "Ammo Chips",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "The ammo in use and its zero; the others with what to dial to switch to them.",
+      "html": "<div class=\"ds-ammo\"><button aria-checked=\"false\"><b>Monster 25.39</b><small>dial 9 down and 2 right</small></button><button aria-checked=\"true\"><b>H&N slug 23</b><small>zeroed 16 Dec</small></button></div>",
+      "css": ".ds-ammo { display: flex; gap: 6px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-ammo button { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: 4px 12px; border-radius: 12px; border: 1px solid #DAD5C6; background: #FBFAF6; color: #4E654C; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 160ms ease; } .ds-ammo b { font-size: 14px; font-weight: 700; color: #2C3D31; } .ds-ammo small { font-size: 12px; font-weight: 600; } .ds-ammo button[aria-checked=true] { background: #34483A; border-color: #34483A; color: #F5F3EB; } .ds-ammo button[aria-checked=true] b { color: #F5F3EB; }"
+    },
+    {
+      "name": "Mark Your Shots",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Tap where the shots hit on 1 cm squares; the clicks, then save them as the zero.",
+      "html": "<div class=\"ds-mark\"><svg viewBox=\"-4 -4 8 8\" width=\"160\" height=\"160\"><rect x=\"-4\" y=\"-4\" width=\"8\" height=\"8\" fill=\"#FAF8F1\"/><path d=\"M-3 -4V4M-2 -4V4M-1 -4V4M1 -4V4M2 -4V4M3 -4V4M-4 -3H4M-4 -2H4M-4 -1H4M-4 1H4M-4 2H4M-4 3H4\" stroke=\"#CFC8B5\" stroke-width=\"0.04\"/><path d=\"M0 -4V4M-4 0H4\" stroke=\"#7F7865\" stroke-width=\"0.06\"/><circle r=\"1.3\" fill=\"#1E2A22\"/><circle cx=\"0.6\" cy=\"1.0\" r=\"0.28\" fill=\"#10160F\" stroke=\"#D6C8A9\" stroke-width=\"0.08\"/><circle cx=\"0.9\" cy=\"1.3\" r=\"0.28\" fill=\"#10160F\" stroke=\"#D6C8A9\" stroke-width=\"0.08\"/></svg><b>Dial 3 clicks up and 2 clicks left</b></div>",
+      "css": ".ds-mark { display: flex; flex-direction: column; gap: 8px; font-family: 'Libre Franklin', system-ui, sans-serif; } .ds-mark b { font-size: 22px; font-weight: 800; color: #2C3D31; letter-spacing: -0.02em; }"
+    },
+    {
+      "name": "Air Bar",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "The air against the rifle gauge zones: refill, steady, full, and where it is now.",
+      "html": "<div class=\"ds-air\"><b>About 180 bar</b><small>11 steady shots before 150 bar</small><span class=\"bar\"><i class=\"lo\"></i><i class=\"ok\"></i><i class=\"hi\"></i><i class=\"now\"></i></span></div>",
+      "css": ".ds-air { width: 300px; font-family: 'Libre Franklin', system-ui, sans-serif; color: #2C3D31; } .ds-air b { display: block; font-size: 26px; font-weight: 800; } .ds-air small { display: block; font-size: 15px; color: #4E654C; } .ds-air .bar { position: relative; display: block; height: 10px; margin-top: 8px; border-radius: 999px; background: #ECE5D4; } .ds-air i { position: absolute; top: 0; bottom: 0; } .ds-air .lo { left: 0; width: 35.7%; background: #F3E0D8; border-radius: 999px 0 0 999px; box-shadow: inset 0 0 0 1px #8B3A2B; } .ds-air .ok { left: 35.7%; width: 46.4%; background: #526B50; opacity: .6; } .ds-air .hi { left: 82.1%; width: 17.9%; background: #D6C8A9; border-radius: 0 999px 999px 0; } .ds-air .now { left: 57%; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: #2C3D31; }"
+    },
+    {
       "name": "Wind By Feel",
       "kind": "custom",
       "refersTo": "card",
@@ -623,6 +647,8 @@
       "Do write the hold as the reticle feature first (\"2nd dot\", \"1½ bar\") and the offset second (\"0.2 higher\"), and label that feature on the plate in the same sand as its name in the answer.",
       "Do show where a Pass becomes a take, for both kill zones, on one distance scale, and say what to do (\"Get within 22 m for the head, or within 42 m for heart-lung\").",
       "Do keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place.",
+      "Do keep each ammo's zero as a turret position and never move the turret when it switches: say what to dial, windage included, and label a predicted zero until 3 shots confirm it.",
+      "Do show the air against the rifle gauge's own zones (refill, steady, full) and bring only low air to the Hunt answer.",
       "Do keep the speed and the pellet together: a new pellet keeps the rifle's energy (a heavier pellet is slower), and a speed that does not suit the pellet gets a check card at the top of Hunt and Target with the one-tap fix."
     ],
     "donts": [

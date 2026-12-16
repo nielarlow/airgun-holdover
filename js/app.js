@@ -8,9 +8,11 @@ import { openMeasure } from './measure.js';
 import { icon } from './icons.js';
 import { dialClicks, focusSetting, parseFocusMarks, turretText, turretMove, holdAfterTurret, clicksText, dialAdvice } from './scopeset.js';
 import { BREAK_MS, breakText, SHOULDER, WIND_FEEL, windFeel, takeAdvice, speedFit, newPelletSpeed } from './fieldcheck.js';
+import { shortName, correction, predictZero, dialWords, reindexZeros } from './zeroswitch.js';
+import { COYOTE_AIR, airNow, airStatus, shotsLeft, logShots, logFill, logGauge, logTank, undoLast, fillsLeft, fills, usualFill, refillOf } from './air.js';
 import { FACES, faceGeometry, faceThumb } from './targets.js';
 
-const VERSION = '2.4.1';
+const VERSION = '2.5.0';
 // Inside the Android app (APK) the page runs in a WebView that exposes this bridge.
 const APP = (typeof window !== 'undefined' && window.AndroidHost) ? window.AndroidHost : null;
 const KEY = 'holdover.v1';
@@ -24,8 +26,23 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const DEFAULT_SIGMA = 0.28; // mrad, about a 2.5 cm five-shot group at 30 m: an estimate until groups are measured
 
 // ---------------- state ----------------
+// Every profile carries its ammo (each with its own speed and its own zero, a turret position on the caps),
+// where the caps really are (elevation and windage), and the air log. The ammo in use when this came in keeps
+// the caps' zero: that is the zero the scope was set for.
+function normProfile(p) {
+  const q = { ...clone(DEFAULT_PROFILE), ...p, subtension: p.subtension || {}, groups: Array.isArray(p.groups) ? p.groups : [] };
+  q.turret = Number.isFinite(p.turret) ? Math.round(p.turret) : 0;
+  q.turretW = Number.isFinite(p.turretW) ? Math.round(p.turretW) : 0;
+  const entry = zero => ({ id: q.projectileId, v0: q.v0, speedTrued: !!q.speedTrued, speedTruedAt: q.speedTruedAt || null, zero });
+  q.loads = Array.isArray(q.loads) ? q.loads.filter(l => l && l.id) : [];
+  if (!q.loads.length) q.loads = [entry({ up: 0, right: 0, src: q.zeroCheckedAt ? 'checked' : 'caps', at: q.zeroCheckedAt || null })];
+  if (!q.loads.find(l => l.id === q.projectileId)) q.loads.unshift(entry(null));
+  q.groups = q.groups.map(g => g.load ? g : { ...g, load: q.loads[0].id });
+  q.air = { log: [], ...(p.air || {}) };
+  return q;
+}
 function defaultState() {
-  const p = { ...clone(DEFAULT_PROFILE), id: uid(), groups: [] };
+  const p = normProfile({ ...clone(DEFAULT_PROFILE), id: uid(), groups: [] });
   return {
     v: 2, profiles: [p], activeId: p.id, myProjectiles: [],
     cond: { tC: 20, rh: 40, pMode: 'alt', pPa: 101325, seaPa: 101325, altM: 0, source: 'manual', fetchedAt: null,
@@ -44,8 +61,7 @@ function migrate(s) {
   const out = { ...d, ...s, cond: { ...d.cond, ...(s.cond || {}) }, chart: { ...d.chart, ...(s.chart || {}) }, units: { ...d.units, ...(s.units || {}) },
     target: { ...d.target, ...(s.target || {}) }, shotCheck: { ...d.shotCheck, ...(s.shotCheck || {}) }, animalOverrides: { ...(s.animalOverrides || {}) } };
   if (!Array.isArray(out.profiles) || !out.profiles.length) { out.profiles = d.profiles; out.activeId = d.activeId; }
-  out.profiles = out.profiles.map(p => ({ ...clone(DEFAULT_PROFILE), ...p, subtension: p.subtension || {}, groups: Array.isArray(p.groups) ? p.groups : [],
-    turret: Number.isFinite(p.turret) ? Math.round(p.turret) : 0 }));
+  out.profiles = out.profiles.map(normProfile);
   if (!Array.isArray(out.myProjectiles)) out.myProjectiles = [];
   if (!out.profiles.find(p => p.id === out.activeId)) out.activeId = out.profiles[0].id;
   if (out.theme === 'night') out.theme = 'dark';
@@ -73,10 +89,59 @@ function scopeOf(p) {
 }
 const focusOf = (p, R) => focusSetting(R, { unit: p.sfUnit, marks: p.sfMarks });
 function mpm(p, mag) { const meas = p.subtension && num(p.subtension[String(mag)]); return B.mradPerMark(scopeOf(p), mag, Number.isFinite(meas) ? meas : null); }
-// The elevation turret: clicks up from the zero. Every hold counts from where it is set.
-const turretOf = p => Number.isFinite(p.turret) ? Math.round(p.turret) : 0;
+// ---------------- ammo: each with its own speed and its own zero ----------------
+const loadsOf = p => p.loads || [];
+const loadOf = (p, id = p.projectileId) => loadsOf(p).find(l => l.id === id);
+const projById = id => allProjectiles().find(x => x.id === id);
+const ammoName = (p, id = p.projectileId) => shortName(projById(id) || projOf(p));
+function ensureLoad(p, id) {
+  let l = loadOf(p, id);
+  if (!l) { l = { id, v0: null, speedTrued: false, speedTruedAt: null, zero: null }; p.loads = [...loadsOf(p), l]; }
+  return l;
+}
+// The speed for an ammo: the one in use now, its own saved speed, or an estimate that keeps the energy.
+function loadSpeed(p, id) {
+  if (id === p.projectileId) return p.v0;
+  const l = loadOf(p, id); if (l && l.v0 > 0) return l.v0;
+  return newPelletSpeed({ v0: p.v0, grFrom: projOf(p).gr, grTo: (projById(id) || projOf(p)).gr, ratedJ: num(p.rifleEnergyJ), trued: p.speedTrued }).v;
+}
+// The bore angle an ammo needs to hit the aim point at the zero distance (mrad), kept while nothing changes.
+const boreCache = new Map();
+function boreMrad(p, id) {
+  const pr = projById(id) || projOf(p), cfg = { ...cfgFor(p), v0: loadSpeed(p, id), bc: pr.bc, model: pr.model, custom: pr.table, weightGr: pr.gr };
+  const key = JSON.stringify([cfg.v0, cfg.bc, cfg.model, cfg.weightGr, cfg.custom || 0, cfg.sightHeight, cfg.zeroRange, cfg.zeroAtmo || cfg.atmo]);
+  if (!boreCache.has(key)) {
+    if (boreCache.size > 300) boreCache.clear();
+    let v; try { v = B.solveBoreAngle(cfg) * 1000; } catch (e) { v = NaN; }
+    boreCache.set(key, v);
+  }
+  return boreCache.get(key);
+}
+// An ammo's zero on the caps (whole clicks, + up, + right): its own (shot on paper, checked, or the caps'
+// zero it came with), else predicted from the most recent zero of another ammo by the bore angles.
+function zeroOf(p, id = p.projectileId) {
+  const l = loadOf(p, id);
+  if (l && l.zero) return { ...l.zero, predicted: false };
+  const ref = loadsOf(p).filter(x => x.zero && x.id !== id).sort((a, b) => (b.zero.at || 0) - (a.zero.at || 0))[0];
+  if (!ref) return { up: 0, right: 0, predicted: true, ref: null };
+  const b = boreMrad(p, id), rb = boreMrad(p, ref.id);
+  if (!Number.isFinite(b) || !Number.isFinite(rb)) return { up: ref.zero.up, right: ref.zero.right, predicted: true, ref: ref.id };
+  return { ...predictZero(ref.zero, b, rb, scopeOf(p).clickMrad), predicted: true, ref: ref.id };
+}
+// The turret, counted in clicks from the current ammo's zero: every hold counts from where it is set.
+// p.turret and p.turretW are where the caps really are (elevation and windage), so switching ammo never
+// moves them; the clicks from the new ammo's zero change instead.
+const capsUp = p => Number.isFinite(p.turret) ? Math.round(p.turret) : 0;
+const capsRight = p => Number.isFinite(p.turretW) ? Math.round(p.turretW) : 0;
+const turretOf = p => capsUp(p) - zeroOf(p).up;
+const turretWOf = p => capsRight(p) - zeroOf(p).right;
+const zeroWord = p => loadsOf(p).length > 1 ? `the ${ammoName(p)} zero` : 'zero';
+const capsText = (up, right) => up || right ? dialWords(up, right) : 'zero';
 const turretMrad = p => turretOf(p) * scopeOf(p).clickMrad;
 const heldAfter = (p, row) => holdAfterTurret(row.holdMrad, turretOf(p), scopeOf(p).clickMrad, row.range);
+// Sideways: the wind's hold less what the windage turret already moves the shot when it is off this ammo's
+// zero (mrad, + = hold right), and where the shot goes without a hold (cm, + = right).
+const sideAfter = (p, row) => { const w = turretWOf(p) * scopeOf(p).clickMrad; return { mrad: row.windMrad - w, cm: row.driftCm + w * row.range / 10 }; };
 const adviceFor = (p, row) => dialAdvice(row.holdMrad, turretOf(p), scopeOf(p).clickMrad, mpm(p, p.mag));
 // a hold in words: "dead on", "0.3 over", "1.2 under" (marks)
 const holdWords = mk => Math.abs(mk) < 0.05 ? 'dead on' : `${fx(Math.abs(mk), 1)} ${mk > 0 ? 'over' : 'under'}`;
@@ -334,8 +399,35 @@ function stepMag(dir) {
   p.mag = Math.max(sc.min, Math.min(sc.max, Math.round(p.mag) + dir));
   save(); render();
 }
-function setTurret(t) {
-  P().turret = Math.max(-300, Math.min(300, Math.round(t)));
+// t: clicks from the current ammo's zero. wZero: the windage goes back to that zero too.
+function setTurret(t, wZero = false) {
+  const p = P(), z = zeroOf(p);
+  p.turret = Math.max(-300, Math.min(300, Math.round(t))) + z.up;
+  if (wZero) p.turretW = z.right;
+  save(); render();
+  if (sheetKind === 'turret') renderTurretSheet();
+}
+function setTurretW(w) {
+  const p = P();
+  p.turretW = Math.max(-200, Math.min(200, Math.round(w))) + zeroOf(p).right;
+  save(); render();
+  if (sheetKind === 'turret') renderTurretSheet();
+}
+// Switch ammo: the turret stays where it is; this ammo's own speed comes back, or one that keeps the energy.
+function switchAmmo(id) {
+  const p = P();
+  if (!id || id === p.projectileId || !projById(id)) return;
+  const cur = ensureLoad(p, p.projectileId), from = projOf(p), next = ensureLoad(p, id);
+  Object.assign(cur, { v0: p.v0, speedTrued: !!p.speedTrued, speedTruedAt: p.speedTruedAt || null });
+  p.projectileId = id;
+  projNote = '';
+  if (next.v0 > 0) Object.assign(p, { v0: next.v0, speedTrued: !!next.speedTrued, speedTruedAt: next.speedTruedAt || null });
+  else {
+    const rated = num(p.rifleEnergyJ), { v, basis } = newPelletSpeed({ v0: cur.v0, grFrom: from.gr, grTo: projOf(p).gr, ratedJ: rated, trued: cur.speedTrued });
+    if (basis && v !== cur.v0) projNote = `Speed set to ${vStr(v)}, ${basis === 'rating' ? `what the rifle's ${eWhole(rated)} gives this ${projOf(p).kind}` : `the same energy as the ${ammoName(p, cur.id)}`}. True it on paper when you can.`;
+    Object.assign(p, { v0: v, speedTrued: false, speedTruedAt: null });
+  }
+  markShots = []; markSaved = null;
   save(); render();
   if (sheetKind === 'turret') renderTurretSheet();
 }
@@ -387,12 +479,17 @@ function niceBar(pxPerCm) {
   return best;
 }
 // The turret line under the hold: what to dial for a centre hold, and a tap to say it is done.
+// The windage is part of it when the turret is not on this ammo's windage zero (after a switch, say).
 function turretLine(p, row) {
-  const a = adviceFor(p, row), R = fx(row.range, 0);
-  if (a.state === 'none') return `<span class="dialtxt">Nothing to dial at ${R} m</span>`;
-  if (a.state === 'right') return `<span class="dialtxt">Turret right for ${R} m</span><button class="btn mini" type="button" data-tset="0">Back to zero</button>`;
-  const txt = a.need === 0 ? `Or turn the turret <b>back to zero</b>` : a.turret === 0 ? `Or dial <b>${clicksText(a.need)}</b>` : `Or <b>${a.move}</b>`;
-  return `<span class="dialtxt">${txt}</span><button class="btn mini" type="button" data-tset="${a.need}" aria-label="Done: the turret is on ${a.need === 0 ? 'zero' : clicksText(a.need)}">${icon('check')}${a.need === 0 ? 'Done' : 'Dialled'}</button>`;
+  const a = adviceFor(p, row), R = fx(row.range, 0), w = turretWOf(p), zw = zeroWord(p);
+  if (!w && a.state === 'none') return `<span class="dialtxt">Nothing to dial at ${R} m</span>`;
+  if (!w && a.state === 'right') return `<span class="dialtxt">Turret right for ${R} m</span><button class="btn mini" type="button" data-tset="0">Back to zero</button>`;
+  let txt;
+  if (a.state === 'dial' && !w) txt = a.need === 0 ? `Or turn the turret <b>back to ${zw}</b>` : a.turret === 0 ? `Or dial <b>${clicksText(a.need)}</b>` : `Or <b>${a.move}</b>`;
+  else if (a.state === 'dial') txt = `Or dial <b>${dialWords(a.need - a.turret, -w)}</b>`;
+  else txt = `Dial <b>${dialWords(0, -w)}</b> back to ${zw}`;
+  const need = a.state === 'dial' ? a.need : a.turret, label = a.state === 'dial' && a.need !== 0 ? 'Dialled' : 'Done';
+  return `<span class="dialtxt">${txt}</span><button class="btn mini" type="button" data-tset="${need}" data-wzero aria-label="Done: the turret is set">${icon('check')}${label}</button>`;
 }
 
 // Where the animal is a take, head and heart-lung, on one distance scale with where you are now.
@@ -432,7 +529,8 @@ function renderShoot() {
   const m = mpm(p, p.mag);
   const held = heldAfter(p, row);       // what is left to hold after the turret
   const vMarks = held.mrad / m;         // + : target sits below centre (hold over)
-  const hMarks = row.windMrad / m;      // + : hold right, the target sits LEFT of centre
+  const side = sideAfter(p, row);       // the wind, and the windage turret when it is off this ammo's zero
+  const hMarks = side.mrad / m;         // + : hold right, the target sits LEFT of centre
   const dv = describeVertical(vMarks);
   const off = Math.abs(vMarks) > 10.2;
   const v = a ? verdict({ p: sc.p, threshold: S.shotCheck.threshold, energyJ: row.energyJ, minJ: sc.minJ, offReticle: off })
@@ -450,14 +548,14 @@ function renderShoot() {
     : R > span.last ? `fine within ${span.last} m` : R < span.first ? `fine from ${span.first} m` : '';
   const vp = a ? `<div class="verdict ${v.ok ? 'take' : 'pass'}${animate ? ' verdict-enter' : ''}" role="status">${v.ok ? 'Take it' : 'Pass'}<small>${why}</small>${fix ? `<small>${fix}</small>` : ''}</div>`
     : `<div class="verdict none">No animal<small>aim ring</small></div>`;
-  const windy = Math.abs(row.driftCm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
+  const windy = Math.abs(side.cm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
   const elev = dead ? 'Hold dead on' : `Hold <b>${fx(Math.abs(vMarks), 1)} ${windy ? '' : marksWord(vMarks) + ' '}${vMarks > 0 ? 'over' : 'under'}</b>`;
   const hl = !windy ? elev + (dead ? '' : `, ${fx(Math.abs(held.cm), 1)} cm ${held.cm > 0 ? 'high' : 'low'}`)
     : elev + (dead ? '' : ` (${fx(Math.abs(held.cm), 1)} cm)`) +
-      `, <b>${fx(Math.abs(hMarks), 1)} ${hMarks > 0 ? 'right' : 'left'}</b> (${fx(Math.abs(row.driftCm), 1)} cm)`;
+      `, <b>${fx(Math.abs(hMarks), 1)} ${hMarks > 0 ? 'right' : 'left'}</b> (${fx(Math.abs(side.cm), 1)} cm)`;
   ans.innerHTML = `<div class="point${dv.point.length > 11 ? ' long' : ''}">${dv.at ? `<span class="mk">${esc(dv.point)}</span>` : esc(dv.point)}${dv.fine ? `<small>${esc(dv.fine)}</small>` : ''}</div>${vp}` +
     `<div class="holdline">${hl}</div>` +
-    `<div class="dialline">${turretLine(p, row)}</div>`;
+    `<div class="dialline">${turretLine(p, row)}</div>` + airLine(p);
 
   // the plate
   const k = 10 / (R * m); // reticle marks per cm at this range and power
@@ -518,7 +616,7 @@ function renderShoot() {
     `<div><dt>Speed at target</dt><dd>${vStr(row.v)} <small>${fx(row.tof * 1000, 0)} ms</small></dd></div>` +
     `<div><dt>If the wind is 1 m/s off</dt><dd>${fx(sc.driftPer1, 1)} <small>cm out here</small></dd></div>` +
     `<div><dt>Dial from the zero</dt><dd>${adv.dead || adv.need === 0 ? 'Not needed' : cap1(clicksText(adv.need))} <small>${fx(Math.abs(row.holdMrad), 2)} mrad</small></dd></div>` +
-    `</dl>`;
+    `</dl>` + airRowHTML(p);
   if (!scope.ffp && scope.min !== scope.max) {
     const mags = [...new Set([scope.min, 8, 10, 12, 16, 20, scope.max].filter(x => x >= scope.min && x <= scope.max))].sort((x, y) => x - y);
     html += `<div class="powers">Hold at other powers${t ? ` (turret on ${clicksText(t)})` : ''}: ${mags.map(mg => `<span class="${Math.abs(mg - p.mag) < 0.01 ? 'cur' : ''}">${mg}× ${holdWords(held.mrad / mpm(p, mg))}</span>`).join('')}</div>`;
@@ -645,22 +743,117 @@ function refreshBySize() {
   if (btn) { btn.dataset.usesize = Number.isFinite(R) ? R.toFixed(1) : ''; btn.textContent = Number.isFinite(R) ? `Use ${fx(R, 0)} m` : 'Use it'; }
 }
 
-// The turret: set it to what was dialled, from a preset or a click at a time.
+// The ammo as chips: the one in use, its zero; the others, what to dial to switch to them (from where the
+// turret is). Used on Target and in the turret sheet.
+function ammoChipsHTML(p, withAdd = true) {
+  const cur = p.projectileId, z = zeroOf(p);
+  const chips = loadsOf(p).map(l => {
+    const zl = l.id === cur ? z : zeroOf(p, l.id), on = l.id === cur;
+    const d = { up: zl.up - capsUp(p), right: zl.right - capsRight(p) };
+    const sub = on ? (zl.predicted ? 'zero predicted' : l.zero.src === 'measured' ? `zeroed ${shortDate(l.zero.at)}` : l.zero.src === 'checked' ? `zero checked ${shortDate(l.zero.at)}` : 'zero not checked')
+      : `${d.up || d.right ? `dial ${dialWords(d.up, d.right)}` : 'turret on its zero'}${zl.predicted ? ', predicted' : ''}`;
+    return `<button type="button" class="chip sp ammochip" role="radio" aria-checked="${on}" data-ammo="${esc(l.id)}"><span>${esc(ammoName(p, l.id))}<small>${esc(sub)}</small></span></button>`;
+  }).join('');
+  return chips + (withAdd ? `<button type="button" class="chip sp ammochip add" data-setupsec="pellet" aria-label="Add ammo in Setup">${icon('plus')}<span>Add</span></button>` : '');
+}
+function renderAmmoStrip() {
+  const el = $('ammoStrip'); if (!el) return;
+  const html = ammoChipsHTML(P());
+  if (el.innerHTML !== html) { el.innerHTML = html; hydrateIcons(el); }
+}
+
+// The turret: set it to what was dialled, from a preset or a click at a time. Also the ammo switch, the windage,
+// and the caps: where they really read, and setting them back to zero.
 function renderTurretSheet() {
-  const p = P(), t = turretOf(p), sc = scopeOf(p), R = S.range;
+  const p = P(), t = turretOf(p), w = turretWOf(p), sc = scopeOf(p), R = S.range, z = zeroOf(p), many = loadsOf(p).length > 1;
   let adv = null;
   try { const r = B.solve(cfgFor(p), [R]).rows[0]; if (r && r.reached) adv = adviceFor(p, { ...r, range: R }); } catch (e) { /* shown elsewhere */ }
   const mm = sc.clickMrad * R; // one click at R metres, in mm
   const pre = [0, 5, 10, 15, 20, 30, 40];
+  const zname = many ? `the ${ammoName(p)} zero` : `your ${fx(p.zeroM, 0)} m zero`;
   openSheet(`<div class="sheethead"><h2>Turret</h2>${closeBtn()}</div>` +
+    (many ? `<div class="strip sheetstrip" role="radiogroup" aria-label="Ammo">${ammoChipsHTML(p, false)}</div>` : '') +
     `<div class="sizebig"><button class="step" type="button" data-tstep="-1" aria-label="One click down">${icon('minus')}</button>` +
-    `<output>${t === 0 ? 'Zero' : cap1(turretText(t))}<small>clicks from your ${fx(p.zeroM, 0)} m zero</small></output>` +
+    `<output>${t === 0 ? 'Zero' : cap1(turretText(t))}<small>clicks from ${esc(zname)}${z.predicted ? ' (predicted)' : ''}</small></output>` +
     `<button class="step" type="button" data-tstep="1" aria-label="One click up">${icon('plus')}</button></div>` +
     `<div class="quick presets" role="group" aria-label="Clicks up">${pre.map(v => `<button type="button" data-tpre="${v}" class="${t === v ? 'on' : ''}" aria-label="${v === 0 ? 'Zero' : `${v} clicks up`}">${v}</button>`).join('')}</div>` +
-    (adv && adv.state === 'dial' && adv.need !== 0 ? `<button class="btn primary" type="button" data-tpre="${adv.need}" data-tclose style="width:100%;margin-top:6px">${icon('check')}Dialled for ${fx(R, 0)} m: ${clicksText(adv.need)}</button>` : '') +
-    (t !== 0 ? `<button class="btn" type="button" data-tpre="0" data-tclose style="width:100%;margin-top:8px">Back to zero</button>` : '') +
-    `<p class="sub">One click moves the shot ${fx(mm, mm < 10 ? 1 : 0)} mm at ${fx(R, 0)} m. Set this to where the turret really is: every hold then counts from there. Wind stays a hold.</p>` +
-    `<button class="btn" type="button" data-close style="width:100%;margin-top:4px">Done</button>`, 'turret');
+    (adv && adv.state === 'dial' && adv.need !== 0 ? `<button class="btn primary" type="button" data-tpre="${adv.need}" data-wzero data-tclose style="width:100%;margin-top:6px">${icon('check')}Dialled for ${fx(R, 0)} m: ${clicksText(adv.need)}${w ? `, windage on zero` : ''}</button>` : '') +
+    (t !== 0 || w !== 0 ? `<button class="btn" type="button" data-tpre="0" data-wzero data-tclose style="width:100%;margin-top:8px">Back to zero</button>` : '') +
+    `<div class="windrow"><span class="dcap">Windage</span><button class="step" type="button" data-wstepw="-1" aria-label="Windage one click left">${icon('minus')}</button>` +
+    `<output>${w === 0 ? 'on its zero' : `${Math.abs(w)} ${w > 0 ? 'right' : 'left'}`}</output><button class="step" type="button" data-wstepw="1" aria-label="Windage one click right">${icon('plus')}</button></div>` +
+    `<p class="sub">The caps read <b>${esc(capsText(capsUp(p), capsRight(p)))}</b>${many || z.up || z.right ? `; ${esc(zname)} is at ${esc(capsText(z.up, z.right))} on them` : ''}. One click moves the shot ${fx(mm, mm < 10 ? 1 : 0)} mm at ${fx(R, 0)} m. Set this to where the turret really is: every hold then counts from there. Wind stays a hold.</p>` +
+    (capsUp(p) || capsRight(p) ? `<button class="btn" type="button" data-reindex style="width:100%;margin-top:4px">I set the caps to zero here</button>` : '') +
+    `<button class="btn" type="button" data-close style="width:100%;margin-top:8px">Done</button>`, 'turret');
+}
+// The caps loosened and set to zero where the turret is: every ammo's zero moves with them.
+function reindexCaps() {
+  const p = P();
+  if (!confirm(`Set the turret caps to zero here (${capsText(capsUp(p), capsRight(p))})? Every ammo's zero moves with them.`)) return;
+  p.loads = reindexZeros(loadsOf(p), capsUp(p), capsRight(p));
+  p.turret = 0; p.turretW = 0;
+  save(); render();
+  if (sheetKind === 'turret') renderTurretSheet();
+}
+
+// ---------------- air: the unregulated Coyote's speed follows it ----------------
+function airInfo(p) {
+  const air = p.air || {}, est = airNow(air), st = airStatus(est, air), left = shotsLeft(est, air), rf = refillOf(air);
+  const head = est.known ? `About ${fx(est.bar, 0)} bar` : 'Not logged yet';
+  const say = {
+    unknown: 'Log a fill or what the gauge reads, and the app keeps count.',
+    steady: `${left} steady ${left === 1 ? 'shot' : 'shots'} before ${rf} bar`,
+    full: `Full: the first few shots run a touch slow. ${left} steady shots before ${rf} bar`,
+    check: `Last logged ${Math.round(est.days)} days ago: check the gauge`,
+    refill: `Refill: below ${rf} bar each shot is slower, so it lands low`
+  }[st];
+  return { est, st, left, rf, head, say };
+}
+// A bar from 100 to 240 bar with the rifle's zones: refill (red), steady (sage), full (sand), and where it is now.
+function airGaugeHTML(p, est, labels = false) {
+  const lo = 100, hi = 240, pc = b => fx(Math.max(0, Math.min(100, (b - lo) / (hi - lo) * 100)), 1), rf = refillOf(p.air || {}), top = COYOTE_AIR.fullAbove;
+  return `<span class="airbar" aria-hidden="true"><i class="z lo" style="left:0;width:${pc(rf)}%"></i><i class="z ok" style="left:${pc(rf)}%;width:${fx(num(pc(top)) - num(pc(rf)), 1)}%"></i>` +
+    `<i class="z hi" style="left:${pc(top)}%;width:${fx(100 - num(pc(top)), 1)}%"></i><i class="now" style="left:${pc(est.bar)}%"></i></span>` +
+    (labels ? `<span class="airticks" aria-hidden="true"><em style="left:${pc(rf) / 2}%">refill</em><em style="left:${pc(rf)}%">${rf}</em><em style="left:${(num(pc(rf)) + num(pc(top))) / 2}%">steady</em><em style="left:${pc(top)}%">${top}</em><em style="right:0">full</em></span>` : '');
+}
+// On Hunt, only when it matters at the shot: the air is down to the refill pressure.
+function airLine(p) {
+  const i = airInfo(p);
+  if (i.st !== 'refill') return '';
+  return `<div class="airline">${icon('warning')}<span><b>Air about ${fx(i.est.bar, 0)} bar: refill.</b> Each shot is slower now, so it lands low and hits softer.</span><button class="btn mini" type="button" data-airopen="">Air</button></div>`;
+}
+function airRowHTML(p) {
+  const i = airInfo(p);
+  return `<button type="button" class="airrow st-${i.st}" data-airopen=""><span class="airrow-h">${icon('gauge')}Air</span><span class="airrow-v"><b>${esc(i.head)}</b>${esc(i.say)}</span>${i.est.known ? airGaugeHTML(p, i.est) : ''}</button>`;
+}
+let airVal = null; // the pressure on the sheet's stepper, for a gauge reading or an odd fill
+function openAirSheet() { airVal = null; renderAirSheet(); }
+function renderAirSheet() {
+  const p = P(), air = p.air || {}, i = airInfo(p), fl = fills(air), usual = usualFill(air);
+  if (airVal == null) airVal = i.est.known ? Math.max(0, Math.round(i.est.bar / 5) * 5) : usual;
+  const pre = [...new Set([180, 200, 220, COYOTE_AIR.max, usual])].filter(b => b <= COYOTE_AIR.max).sort((a, b) => a - b);
+  const cur = fl[0], prev = fl.slice(1, 4);
+  const learned = air.bps > 0 ? `About ${fx(air.bps, 1)} bar a shot, from your gauge readings.` : `${fx(COYOTE_AIR.bps, 1)} bar a shot is an estimate: read the gauge after 10 or more shots and it learns yours.`;
+  const seep = air.seep > 0 ? ` It seeps about ${fx(air.seep * 30, 0)} bar a month.` : '';
+  const tank = air.tankL > 0 ? `<h3>Tank</h3><p class="sub">${air.tankBar > 0 ? `About <b>${fx(air.tankBar, 0)} bar</b> in the ${fx(air.tankL, air.tankL % 1 ? 1 : 0)} L tank: about ${fillsLeft(air, usual)} fills to ${usual} bar.` : `Set the tank's pressure when it is filled.`}</p>` +
+    `<div class="btnrow"><button class="btn" type="button" data-airtank="300">Tank filled to 300 bar</button><button class="btn" type="button" data-airtank="200">to 200 bar</button></div>` : '';
+  openSheet(`<div class="sheethead"><h2>Air</h2>${closeBtn()}</div>` +
+    `<div class="airnow st-${i.st}"><b>${esc(i.head)}</b><span>${esc(i.say)}</span>${i.est.known ? airGaugeHTML(p, i.est, true) : ''}</div>` +
+    `<h3>Shots fired</h3><div class="btnrow"><button class="btn" type="button" data-airshots="1">${icon('plus')}1 shot</button><button class="btn" type="button" data-airshots="10">${icon('plus')}10, a magazine</button></div>` +
+    `<h3>Filled to</h3><div class="quick presets" role="group" aria-label="Filled to">${pre.map(b => `<button type="button" data-airfill="${b}" class="${b === usual ? 'on' : ''}" aria-label="Filled to ${b} bar">${b}</button>`).join('')}</div>` +
+    `<h3>The rifle's gauge reads</h3><div class="sizebig"><button class="step" type="button" data-airstep="-5" aria-label="5 bar less">${icon('minus')}</button>` +
+    `<output>${airVal} bar<small>${i.est.known ? 'set it to the gauge' : 'on the gauge'}</small></output><button class="step" type="button" data-airstep="5" aria-label="5 bar more">${icon('plus')}</button></div>` +
+    `<div class="btnrow"><button class="btn primary" type="button" data-airgauge>${icon('check')}It reads ${airVal} bar</button><button class="btn" type="button" data-airfillv>Filled to ${airVal}</button></div>` +
+    `<p class="sub">${cur ? `This fill: <b>${cur.bar} bar</b> on ${shortDate(cur.t)}, ${cur.shots} ${cur.shots === 1 ? 'shot' : 'shots'} logged since. ` : ''}${prev.length ? `Before: ${prev.map(f => `${shortDate(f.t)} ${f.bar} bar, ${f.shots} shots`).join('; ')}. ` : ''}${learned}${seep}</p>` +
+    tank +
+    `<p class="sub">The Coyote is unregulated, so its speed follows the air: a touch slow just after a full fill, steady through the middle, then falling. Gamo: fill to ${COYOTE_AIR.max} bar at most, about 25 shots a fill in .22. Zero and check on paper in the steady part.</p>` +
+    `<div class="btnrow">${(air.log || []).length ? '<button class="btn" type="button" data-airundo>Undo the last entry</button>' : ''}<button class="btn" type="button" data-close>Done</button></div>`, 'air');
+}
+function airDo(fn) {
+  const p = P();
+  p.air = fn(p.air || {});
+  airVal = null;
+  save(); render();
+  if (sheetKind === 'air') renderAirSheet();
 }
 
 // ---------------- chart ----------------
@@ -683,7 +876,7 @@ function renderChart() {
   $('chartSub').innerHTML = `${esc(p.name)}, ${esc(pr.name)}, ${vStr(p.v0)}, zero ${fx(p.zeroM, 0)} m.` +
     (a ? ` ${esc(a.name)}, ${zone === 'heart' ? 'heart-lung' : 'head'}: <b>${lim ? `take it out to ${lim} m` : 'pass at every distance'}</b>.` : '');
   $('chartNote').innerHTML = `Hold: AMX marks at ${fx(p.mag, 0)}× (1 mark = ${fx(m, 3)} mrad)${t ? `, <b>counted from the turret on ${turretText(t)}</b>` : ''}; under means the target sits above centre. ` +
-    `Dial: ${clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA'} clicks from the zero for a centre hold. Focus: the side-focus wheel${sf0.calibrated ? ', from your marks' : ''}. ` +
+    `Dial: ${clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA'} clicks from ${esc(zeroWord(p))} for a centre hold. Focus: the side-focus wheel${sf0.calibrated ? ', from your marks' : ''}. ` +
     `cm: how far to aim above (+) or below (−) the point you want to hit.${a ? ' Shot: take it or pass for the animal and zone picked on Hunt.' : ''}`;
   let h = `<thead><tr><th>m</th><th>Hold</th><th>Dial</th><th>Focus${sf0.unit ? `<small class="u"> ${sf0.unit}</small>` : ''}</th><th class="c-cm">cm</th>${showW ? '<th>Wind</th>' : ''}<th class="c-j">${S.units.e === 'ftlb' ? 'ft-lb' : 'J'}</th>${a ? '<th>Shot</th>' : ''}</tr></thead><tbody>`;
   for (const r of rows) {
@@ -725,7 +918,7 @@ function renderPocketCard(p, ranges) {
     const up = dialClicks(r.holdMrad, 0, click).up, sf = focusOf(p, r.range);
     return `<tr${Math.abs(r.range - p.zeroM) < 0.01 ? ' class="z"' : ''}><th scope="row">${fx(r.range, r.range % 1 ? 1 : 0)}</th><td>${up ? `${Math.abs(up)} ${up > 0 ? 'up' : 'down'}` : 'none'}</td><td>${holdWords(r.holdMrad / m)}</td><td>${esc(sf.short)}${sf.unit ? ` ${sf.unit}` : ''}</td></tr>`;
   }).join('');
-  box.innerHTML = `<div class="pch"><b>${esc(p.name)}</b><span>${esc(pr.name)}, <span class="nw">zero ${fx(p.zeroM, 0)} m</span></span><span class="pcp">Holds at ${fx(p.mag, 0)}×, no wind, turret on zero</span></div>` +
+  box.innerHTML = `<div class="pch"><b>${esc(p.name)}</b><span>${esc(pr.name)}, <span class="nw">zero ${fx(p.zeroM, 0)} m</span></span><span class="pcp">Holds at ${fx(p.mag, 0)}×, no wind, turret on ${esc(zeroWord(p))}${zeroOf(p).up || zeroOf(p).right ? ` (caps ${esc(capsText(zeroOf(p).up, zeroOf(p).right))})` : ''}</span></div>` +
     `<table class="pctab"><thead><tr><th scope="col">m</th><th scope="col">Clicks</th><th scope="col">Hold</th><th scope="col">Focus</th></tr></thead><tbody>${body}</tbody></table>` +
     `<p class="pcf">${p.speedTrued ? '' : `Speed ${vStr(p.v0)} is an estimate: true it on paper first. `}Holdover ${VERSION}, ${new Date().toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}.</p>`;
 }
@@ -873,6 +1066,18 @@ function renderSetup() {
   const pr = projOf(p);
   $('projInfo').innerHTML = `BC <b>${fx(pr.bc, 4)}</b> ${esc(pr.model)}, <b>${fx(pr.gr, 2)}</b> gr (${fx(B.grToG(pr.gr), 3)} g), ${fx(pr.diaMm, 2)} mm, ${esc(pr.kind)}<br><span class="sub">${esc(B.MODEL_INFO[pr.model] || '')}. ${esc(pr.src || 'Your entry.')}</span>`;
   $('projNote').hidden = !projNote; $('projNote').textContent = projNote;
+  // the ammo you shoot: each with its speed and its zero; switch here, on Target, or in the turret sheet
+  $('loadList').innerHTML = loadsOf(p).length < 2 ? `<p class="sub">Pick another pellet or slug above and it joins your ammo: the app keeps each one's speed and zero, and tells you what to dial to switch.</p>`
+    : loadsOf(p).map(l => {
+      const on = l.id === p.projectileId, z = zeroOf(p, l.id), v = on ? p.v0 : loadSpeed(p, l.id), trued = on ? p.speedTrued : l.speedTrued;
+      const zt = z.predicted ? 'zero predicted' : l.zero.src === 'caps' ? 'zero not checked' : `zero ${l.zero.src === 'measured' ? 'shot' : 'checked'} ${shortDate(l.zero.at)}`;
+      return `<div class="loadrow${on ? ' on' : ''}"><span><b>${esc(ammoName(p, l.id))}</b><small>${vStr(v)}${trued ? ', trued' : ''}; ${zt}${z.up || z.right ? `, ${esc(capsText(z.up, z.right))} on the caps` : ''}</small></span>` +
+        (on ? '<em>in use</em>' : `<button class="btn mini" type="button" data-ammo="${esc(l.id)}">Use</button><button class="btn mini" type="button" data-loaddel="${esc(l.id)}" aria-label="Remove ${esc(ammoName(p, l.id))}">${icon('trash')}</button>`) + '</div>';
+    }).join('');
+  const air = p.air || {};
+  setVal('airRefill', fx(refillOf(air), 0)); setVal('airBps', air.bps > 0 ? fx(air.bps, 1) : ''); setVal('airSeep', air.seep > 0 ? fx(air.seep * 30, 0) : ''); setVal('airTankL', air.tankL > 0 ? fx(air.tankL, air.tankL % 1 ? 1 : 0) : '');
+  $('airNote').textContent = `${air.bps > 0 ? `${fx(air.bps, 1)} bar a shot is from your gauge readings.` : 'Leave Bar a shot empty and the app learns it when you read the gauge after 10 or more shots.'} ` +
+    `${air.seep > 0 ? '' : 'Seepage is learned from two readings a week or more apart with no shots between. '}With a fill tank the app counts what each fill takes from it.`;
   $('pnDel').hidden = !mine.find(x => x.id === p.projectileId);
   $('pnTableLbl').hidden = $('pnModel').value !== 'CUSTOM';
   const s = S.shotCheck, sg = spreadSigma(p);
@@ -898,7 +1103,8 @@ function renderSetupSummary() {
   const sum = {
     profile: esc(p.name) + (S.profiles.length > 1 ? `, ${S.profiles.indexOf(p) + 1} of ${S.profiles.length}` : ''),
     rifle: vStr(p.v0) + (p.speedTrued ? ', trued' : flag(fit ? `too ${fit.fast ? 'fast' : 'slow'} for the pellet` : 'estimate')),
-    pellet: esc(pr.name),
+    pellet: esc(pr.name) + (loadsOf(p).length > 1 ? ` <span class="nw">+ ${loadsOf(p).length - 1} more</span>` : ''),
+    air: (() => { const air = p.air || {}, i = airInfo(p); return `${i.est.known ? `${esc(i.head)}, ` : ''}refill at ${refillOf(air)} bar` + (air.bps > 0 ? '' : flag('estimate')); })(),
     // a model like 6-24x50 stays on one line
     scope: `${esc(sc.name.replace(' Compact', '').replace(' AMX IR', '').replace(' AMX', '')).replace(/\S+-\S+/g, w => `<span class="nw">${w}</span>`)}, zero ${fx(p.zeroM, 0)} m, height ${fx(p.sightHeightCm, 1)} cm` + (p.scopeHeightMeasured ? '' : flag('guess')),
     shot: `Take it at ${thr} % inside` + (spreadSigma(p).src.startsWith('an estimate') ? flag('spread estimate') : ''),
@@ -961,24 +1167,39 @@ function renderCheck() {
 let openTool = null;
 const shortDate = ts => new Date(ts).toLocaleDateString([], { day: 'numeric', month: 'short' });
 const sideClicks = n => `${Math.abs(n)} ${Math.abs(n) === 1 ? 'click' : 'clicks'} ${n > 0 ? 'right' : 'left'}`;
-// The latest group shot at the zero distance with the turret on zero and the centre held: where it landed.
+// The latest group with this ammo, shot at the zero distance with the turret on its zero and the centre held,
+// since its zero was last set: where it landed, and the clicks that would put it on the bull.
 function zeroGroup(p) {
-  const gs = (p.groups || []).filter(g => Math.abs(g.R - p.zeroM) <= 1 && !num(g.held) && !num(g.turret)).sort((a, b) => b.when - a.when);
+  const l = loadOf(p), since = (l && l.zero && l.zero.at) || 0;
+  const gs = (p.groups || []).filter(g => g.load === p.projectileId && g.when > since && Math.abs(g.R - p.zeroM) <= 1 && !num(g.held) && !num(g.turret)).sort((a, b) => b.when - a.when);
   const g = gs[0];
   if (!g) return null;
   const mmPerClick = p.zeroM * scopeOf(p).clickMrad; // one click at the zero distance, in mm
   return { g, up: Math.round(-g.cyMm / mmPerClick), right: Math.round(-g.cxMm / mmPerClick) };
 }
+// The photo group's fix, dialled: the zero moves with the turret, as with marked shots.
+function applyPhotoZero() {
+  const p = P(), zg = zeroGroup(p);
+  if (!zg) return;
+  const l = ensureLoad(p, p.projectileId), z = zeroOf(p);
+  l.zero = { up: z.up + zg.up, right: z.right + zg.right, src: 'measured', at: Date.now(), R: zg.g.R, n: zg.g.n };
+  p.turret = capsUp(p) + zg.up; p.turretW = capsRight(p) + zg.right;
+  save(); render();
+}
 function seasonChecks(p) {
   const sc = scopeOf(p), mag = fx(p.mag, p.mag % 1 ? 1 : 0), zg = zeroGroup(p);
+  const l = loadOf(p), zl = l && l.zero, z = zeroOf(p), many = loadsOf(p).length > 1;
   const zeroOn = zg && Math.abs(zg.up) <= 1 && Math.abs(zg.right) <= 1;
-  const zeroDone = (p.zeroCheckedAt && (!zg || zg.g.when <= p.zeroCheckedAt || zeroOn)) || zeroOn;
+  const own = !!zl && (zl.src === 'measured' || zl.src === 'checked');
+  const zeroDone = own || zeroOn;
   const sig = spreadSigma(p), meas = num((p.subtension || {})[String(p.mag)]);
   return {
     height: { done: !!p.scopeHeightMeasured, sub: p.scopeHeightMeasured ? `Measured: ${fx(p.sightHeightCm, 1)} cm${p.scopeHeightAt ? `, ${shortDate(p.scopeHeightAt)}` : ''}.` : `${fx(p.sightHeightCm, 1)} cm is a guess; it sets close holds.` },
-    zero: { done: !!zeroDone, title: `Zero at ${fx(p.zeroM, 0)} m`,
-      sub: zeroDone ? (zeroOn && (!p.zeroCheckedAt || zg.g.when > p.zeroCheckedAt) ? `Group on the bull, ${shortDate(zg.g.when)}.` : `Checked ${shortDate(p.zeroCheckedAt)}.`)
-        : zg ? `Last group ${fx(Math.hypot(zg.g.cxMm, zg.g.cyMm), 0)} mm off the bull: open for the fix.` : 'Not checked yet.' },
+    zero: { done: !!zeroDone, title: `Zero at ${fx(p.zeroM, 0)} m${many ? `, ${ammoName(p)}` : ''}`,
+      sub: zeroOn ? `Group on the bull, ${shortDate(zg.g.when)}.`
+        : own ? (zl.src === 'measured' ? `Zeroed from ${zl.n || 3} shots at ${fx(zl.R || p.zeroM, 0)} m, ${shortDate(zl.at)}.` : `Checked ${shortDate(zl.at)}.`)
+        : zg ? `Last group ${fx(Math.hypot(zg.g.cxMm, zg.g.cyMm), 0)} mm off the bull: open for the fix.`
+        : z.predicted ? `Predicted${z.ref ? ` from the ${ammoName(p, z.ref)} zero` : ''}: shoot 3 to confirm it.` : 'Not checked yet.' },
     groups: { done: (p.groups || []).length > 0 || num(S.shotCheck.sigmaMrad) > 0,
       sub: (p.groups || []).length ? `${p.groups.length} ${p.groups.length === 1 ? 'group' : 'groups'}, last ${shortDate(Math.max(...p.groups.map(g => g.when)))}: spread ${fx(sig.v, 2)} mrad.`
         : num(S.shotCheck.sigmaMrad) > 0 ? `Spread typed in Setup: ${fx(sig.v, 2)} mrad.` : 'None yet, so take it or pass uses an estimate.' },
@@ -1003,14 +1224,15 @@ function renderSeason() {
   }
   // the zero check: how to shoot it, and the fix when the last group at the zero distance missed
   const zg = zeroGroup(p), click = scopeOf(p).clickMrad === 0.1 ? '0.1 mrad' : '¼ MOA';
-  $('zeroHow').textContent = `Shoot 5 shots at ${fx(p.zeroM, 0)} m off a rest, turret on zero, crosshair centre on the bull. If the middle of the group is on the bull, the zero is good.`;
+  const many = loadsOf(p).length > 1;
+  $('zeroHow').textContent = `Shoot 3 to 5 shots${many ? ` with the ${ammoName(p)}` : ''} at ${fx(p.zeroM, 0)} m off a rest, turret on ${zeroWord(p)}, crosshair centre on the bull, in the steady part of the air. Mark them on the paper below the picture, or measure them from a photo. If the middle of the group is on the bull, the zero is good.`;
   if (!zg) $('zeroOut').innerHTML = '';
   else {
     const g = zg.g, on = Math.abs(zg.up) <= 1 && Math.abs(zg.right) <= 1;
     const where = `${fx(Math.abs(g.cyMm), 0)} mm ${g.cyMm < 0 ? 'low' : 'high'}, ${fx(Math.abs(g.cxMm), 0)} mm ${g.cxMm < 0 ? 'left' : 'right'}`;
     const fix = 'dial ' + [zg.up ? clicksText(zg.up) : '', zg.right ? sideClicks(zg.right) : ''].filter(Boolean).join(' and ');
     $('zeroOut').innerHTML = on ? `<div class="banner info">Last group at ${fx(g.R, 0)} m, ${shortDate(g.when)}: ${where}. That is on the bull.</div>`
-      : `<div class="banner note"><b>Last group at ${fx(g.R, 0)} m, ${shortDate(g.when)}: ${where}.</b> To move the zero, ${fix} (${click} clicks), then set the turret caps back to zero and shoot another group to confirm.</div>`;
+      : `<div class="banner note"><b>Last group at ${fx(g.R, 0)} m, ${shortDate(g.when)}: ${where}.</b> To move the zero, ${fix} (${click} clicks), then save it, and shoot another group to confirm.<br><button class="btn primary" type="button" id="zeroApply">${icon('check')}I dialled it: save the zero</button></div>`;
   }
 }
 function toggleTool(k) {
@@ -1077,7 +1299,7 @@ function startMeasure(dist) {
   const p = P(), pr = projOf(p);
   openMeasure({
     distance: dist > 0 ? Math.round(dist) : S.range >= 10 ? Math.round(S.range) : 30, side: 160, calibre: pr.diaMm || 5.5, mag: fx(p.mag, 0), heldMarks: 0, turret: turretOf(p),
-    onSave: g => { p.groups = [...(p.groups || []), g]; save(); render(); },
+    onSave: g => { p.groups = [...(p.groups || []), { ...g, load: p.projectileId }]; save(); render(); },
     onTrue: g => {
       showTab('check');
       $('tvR').value = fx(g.R, 0); $('tvCm').value = fx(Math.abs(g.cyMm) / 10, 1); $('tvDir').value = g.cyMm >= 0 ? '1' : '-1'; $('tvHold').value = fx(g.held, 1);
@@ -1171,6 +1393,8 @@ function slopeSet(a) {
 let tReticle = null, tLastZoom = false;
 function renderTarget() {
   const p = P(), R = S.range, face = FACES.find(f => f.id === S.tface) || FACES[0];
+  renderAmmoStrip();
+  renderMark();
   $('faces').innerHTML = FACES.map(f => `<button type="button" class="chip sp" role="radio" data-face="${f.id}" aria-checked="${f.id === face.id}">${faceThumb(f)}<span>${esc(f.name)}</span></button>`).join('');
   if (!tReticle) tReticle = new ReticleView($('tReticleBox'));
   const list = $('tSet');
@@ -1180,24 +1404,30 @@ function renderTarget() {
   let sc;
   try { sc = shotRows(p, [R], { head: face.bullCm, heart: face.bullCm, ftlb: 0 }, 'head')[0]; } catch (e) { fail(e.message); return; }
   if (!sc || !sc.reached) { fail(`The pellet does not reach ${fx(R, 0)} m.`); return; }
-  const row = sc.row, m = mpm(p, p.mag), t = turretOf(p), adv = adviceFor(p, row);
-  const held = heldAfter(p, row);
-  const vMarks = held.mrad / m, hMarks = row.windMrad / m, dv = describeVertical(vMarks);
-  const windy = Math.abs(row.driftCm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
+  const row = sc.row, m = mpm(p, p.mag), t = turretOf(p), w = turretWOf(p), adv = adviceFor(p, row), z = zeroOf(p), zw = zeroWord(p);
+  const held = heldAfter(p, row), side = sideAfter(p, row);
+  const vMarks = held.mrad / m, hMarks = side.mrad / m, dv = describeVertical(vMarks);
+  const windy = Math.abs(side.cm) >= 0.05, dead = Math.abs(vMarks) < 0.15;
   const kk = ellipseK(S.shotCheck.threshold), groupCm = 2 * kk * Math.max(sc.sp.sx, sc.sp.sy);
   const pct = sc.p > 0.995 ? 'over 99' : Math.round(sc.p * 100);
   const thr = Math.round(S.shotCheck.threshold * 100);
 
   // the shot, set up in the order it is done: the turret, the aim, the wind, what to expect
-  const tsub = adv.state === 'none' ? `nothing to dial at ${fx(R, 0)} m` : adv.state === 'right' ? `right for ${fx(R, 0)} m` : `${cap1(adv.move)} for a centre hold`;
-  const tact = adv.state === 'none' ? '' : adv.state === 'right' ? `<button class="btn mini" type="button" data-tset="0">Back to zero</button>`
-    : `<button class="btn mini" type="button" data-tset="${adv.need}" aria-label="Done: the turret is on ${adv.need === 0 ? 'zero' : clicksText(adv.need)}">${icon('check')}${adv.need === 0 ? 'Done' : 'Dialled'}</button>`;
+  const wFix = w ? dialWords(0, -w) : ''; // the windage back to this ammo's zero
+  const tsub0 = adv.state === 'none' ? `nothing to dial at ${fx(R, 0)} m` : adv.state === 'right' ? `right for ${fx(R, 0)} m` : `${cap1(adv.move)} for a centre hold`;
+  const tsub = (!wFix ? tsub0 : adv.state === 'dial' ? `${tsub0}, and ${wFix}` : `dial ${wFix} back to ${zw}`) +
+    (z.predicted ? '. The zero is predicted: confirm it with 3 shots below' : '');
+  const tact = adv.state === 'dial' ? `<button class="btn mini" type="button" data-tset="${adv.need}" data-wzero aria-label="Done: the turret is set">${icon('check')}${adv.need === 0 ? 'Done' : 'Dialled'}</button>`
+    : w ? `<button class="btn mini" type="button" data-tset="${t}" data-wzero aria-label="Done: the windage is back on the zero">${icon('check')}Done</button>`
+    : adv.state === 'right' ? `<button class="btn mini" type="button" data-tset="0">Back to zero</button>` : '';
+  const ai = airInfo(p);
   const rows = [
-    { t: 'Turret', v: t === 0 ? 'On zero' : `On ${clicksText(t)}`, s: tsub, a: tact },
+    { t: 'Air', v: ai.head, s: ai.st === 'refill' ? `refill before you zero or check: low air throws shots low` : ai.say, a: `<button class="btn mini" type="button" data-airopen="">Log</button>` },
+    { t: 'Turret', v: (t === 0 ? `On ${zw}` : `On ${clicksText(t)}`) + (w ? `, ${Math.abs(w)} ${w > 0 ? 'right' : 'left'}` : ''), s: tsub, a: tact },
     { t: 'Aim', v: dead ? 'Centre on the bull' : `${dv.point}${dv.fine ? `, ${dv.fine}` : ''}`,
       s: dead ? (t ? `the turret takes the whole hold` : `the zero takes care of it`) : `on the bull: ${fx(Math.abs(vMarks), 1)} ${marksWord(vMarks)} ${vMarks > 0 ? 'over' : 'under'}, ${fx(Math.abs(held.cm), 1)} cm ${held.cm > 0 ? 'high' : 'low'}` },
     { t: 'Wind', v: windy ? `${fx(Math.abs(hMarks), 1)} ${marksWord(hMarks)} ${hMarks > 0 ? 'right' : 'left'}` : 'None set',
-      s: windy ? `${fx(Math.abs(row.driftCm), 1)} cm at ${fx(R, 0)} m` : 'set Wind above when the grass or flags move' },
+      s: windy ? `${fx(Math.abs(side.cm), 1)} cm at ${fx(R, 0)} m` : 'set Wind above when the grass or flags move' },
     { t: 'Group', v: `${thr} % inside ${fx(groupCm, 1)} cm`, s: `${pct} % of shots in the ${fx(face.bullCm * 10, 0)} mm bull` }
   ];
   list.innerHTML = rows.map(r => `<div><dt>${r.t}</dt><dd>${esc(r.v)}${r.s ? `<small>${esc(r.s)}</small>` : ''}</dd>${r.a ? `<span class="act">${r.a}</span>` : ''}</div>`).join('');
@@ -1223,6 +1453,68 @@ function renderTarget() {
   $('tScale').innerHTML = `<i style="width:${fx(L * pxPerCm, 1)}px"></i>${L} cm`;
 }
 
+// ---------------- mark your shots: a group on paper to clicks, and this ammo's zero ----------------
+// A 16 cm square of 1 cm squares, like the printed Holdover target, centred on the bull. Tap where each shot hit.
+let markShots = [], markSaved = null;
+const MARK_HALF = 8; // cm each side of the bull
+function renderMark() {
+  const p = P(), R = S.range, sc = scopeOf(p), face = FACES.find(f => f.id === S.tface) || FACES[0], name = ammoName(p);
+  const mmClick = sc.clickMrad * R, ai = airInfo(p);
+  $('markSub').innerHTML = `Shoot 3 with the <b>${esc(name)}</b> at ${fx(R, 0)} m, aimed as the list above says, then tap where each one hit. 1 square is 1 cm; one click moves the shot ${fx(mmClick, mmClick < 10 ? 1 : 0)} mm here.`;
+  // the paper
+  const H = MARK_HALF, lines = [];
+  for (let i = -H; i <= H; i++) {
+    const cls = i === 0 ? 'c' : i % 5 === 0 ? 'f' : '';
+    lines.push(`<line class="${cls}" x1="${i}" y1="${-H}" x2="${i}" y2="${H}"/><line class="${cls}" x1="${-H}" y1="${i}" x2="${H}" y2="${i}"/>`);
+  }
+  const bull = Math.min(3, Math.max(0.6, face.bullCm / 2)), dot = (projOf(p).diaMm || 5.5) / 20;
+  const c = markShots.length >= 2 ? correction(markShots, R, sc.clickMrad) : null;
+  const shots = markShots.map((s, i) => `<circle class="hole" cx="${s.x}" cy="${-s.y}" r="${dot}"/><text x="${s.x + 0.45}" y="${-s.y - 0.4}">${i + 1}</text>`).join('');
+  const mid = c ? `<line class="tomid" x1="${c.mx}" y1="${-c.my}" x2="0" y2="0"/><path class="mid" d="M${c.mx - 0.6} ${-c.my}H${c.mx + 0.6}M${c.mx} ${-c.my - 0.6}V${-c.my + 0.6}"/>` : '';
+  $('markGrid').innerHTML = `<rect x="${-H}" y="${-H}" width="${2 * H}" height="${2 * H}" class="paper"/>${lines.join('')}<circle r="${bull}" class="bull"/><circle r="${Math.max(0.25, bull * 0.23)}" class="bullin"/>${mid}${shots}`;
+  $('markUndo').disabled = !markShots.length; $('markClear').disabled = !markShots.length;
+  // the answer
+  const airNote = ai.st === 'refill' ? `<div class="banner warn"><b>Air about ${fx(ai.est.bar, 0)} bar.</b> Refill first: low air throws shots low, and the zero would follow it.</div>`
+    : ai.st === 'full' ? `<p class="sub">Full fill: the first few shots can run a touch slow. Fire two or three before the group.</p>` : '';
+  let out = '';
+  if (markSaved && !markShots.length) {
+    const l = loadOf(p, markSaved.id), zz = l && l.zero;
+    out = `<div class="banner info"><b>Saved the ${esc(ammoName(p, markSaved.id))} zero</b>${zz ? `: ${esc(capsText(zz.up, zz.right))} on the caps` : ''}. Shoot 3 more to check it. <button class="btn mini" type="button" id="markUndoZero">Undo</button></div>`;
+  } else if (markShots.length < 3) {
+    out = `<p class="sub">${markShots.length} of 3 shots marked${markShots.length ? '' : ': tap the paper'}.</p>` + airNote;
+  } else {
+    const k = correction(markShots, R, sc.clickMrad), words = dialWords(k.up, k.right, true);
+    const wide = k.esMrad > Math.max(0.9, 4 * spreadSigma(p).v), far = Math.abs(R - p.zeroM) > 10;
+    out = `<div class="markfix"><span>Correction for the ${esc(name)} at ${fx(R, 0)} m</span><b>${words ? `Dial ${esc(words)}` : 'On the bull: nothing to dial'}</b></div>` +
+      `<p class="sub">The middle of the group is ${fx(Math.abs(k.my), 1)} cm ${k.my < 0 ? 'low' : 'high'} and ${fx(Math.abs(k.mx), 1)} cm ${k.mx < 0 ? 'left' : 'right'}. Group ${fx(k.es, 1)} cm (${fx(k.esMrad, 2)} mrad).</p>` +
+      (wide ? `<div class="banner note">That group is wide for ${fx(R, 0)} m. Check for a flyer, or shoot 3 more before you dial a big change.</div>` : '') +
+      (far ? `<p class="sub">Away from the ${fx(p.zeroM, 0)} m zero a miss can also be the speed: zero at ${fx(p.zeroM, 0)} m, and true the speed in Ready for the season.</p>` : '') +
+      airNote +
+      `<div class="btnrow"><button class="btn primary" type="button" id="markSave">${icon('check')}${words ? 'I dialled it: save the zero' : 'Save as the zero'}</button></div>`;
+  }
+  $('markOut').innerHTML = out;
+}
+function saveMarkZero() {
+  const p = P(), R = S.range, k = correction(markShots, R, scopeOf(p).clickMrad);
+  if (!k || k.n < 3) return;
+  const l = ensureLoad(p, p.projectileId), z = zeroOf(p);
+  markSaved = { id: l.id, zero: l.zero ? { ...l.zero } : null, turret: capsUp(p), turretW: capsRight(p) };
+  // the turret moves by the clicks and the zero with it, so what to hold here stays the same and now hits
+  l.zero = { up: z.up + k.up, right: z.right + k.right, src: 'measured', at: Date.now(), R, n: k.n };
+  p.turret = capsUp(p) + k.up; p.turretW = capsRight(p) + k.right;
+  markShots = [];
+  save(); render();
+}
+function undoMarkZero() {
+  const p = P(), s = markSaved;
+  if (!s) return;
+  const l = loadOf(p, s.id);
+  if (l) l.zero = s.zero;
+  p.turret = s.turret; p.turretW = s.turretW;
+  markSaved = null;
+  save(); render();
+}
+
 // ---------------- back after a break ----------------
 // Opened again after a break (8 hours or more): clear last time's wind and slope, which belong to that
 // day, and ask for a quick check of what the app cannot see: the turret and the zoom ring.
@@ -1239,9 +1531,13 @@ function noteBreak(now = Date.now()) {
 function renderBackCard() {
   const bc = S.backCheck, boxes = document.querySelectorAll('.backcard');
   if (!bc) { boxes.forEach(el => { el.hidden = true; el.innerHTML = ''; }); return; }
-  const p = P(), t = turretOf(p), mg = fx(p.mag, p.mag % 1 ? 1 : 0);
+  const p = P(), t = turretOf(p), mg = fx(p.mag, p.mag % 1 ? 1 : 0), many = loadsOf(p).length > 1, ai = airInfo(p), anc = ai.est.anchor;
   const rows = [
-    { t: 'Turret', v: t === 0 ? 'On zero' : cap1(clicksText(t)), s: t === 0 ? 'Check it reads zero.' : 'Still dialled? If you turned it back, tap On zero.',
+    ...(many ? [{ t: 'Ammo', v: ammoName(p), s: 'Is this what is in the magazine?', a: `<button class="btn mini" type="button" data-dopen="turret">Change</button>` }] : []),
+    { t: 'Air', v: ai.est.known ? `${ai.head}?` : 'Not logged',
+      s: ai.est.known ? `${anc.k === 'fill' ? `Filled to ${anc.bar} bar` : `The gauge read ${anc.bar} bar`} ${breakText(Date.now() - anc.t)} ago. Read the gauge.` : 'Read the gauge, and log fills from now on.',
+      a: `<button class="btn mini" type="button" data-airopen="">Gauge</button>` },
+    { t: 'Turret', v: t === 0 ? `On ${zeroWord(p)}` : cap1(clicksText(t)), s: t === 0 ? `Check the caps read ${capsText(capsUp(p), capsRight(p))}.` : 'Still dialled? If you turned it back, tap On zero.',
       a: t === 0 ? '' : `<button class="btn mini" type="button" data-tset="0">On zero</button>` },
     { t: 'Power', v: `${mg}×`, s: 'Set the zoom ring to this, or change it to what your scope is on.',
       a: `<button class="btn mini" type="button" data-dopen="mag">Change</button>` }
@@ -1291,7 +1587,9 @@ function render() {
 // ---------------- events ----------------
 function setRange(r, src) {
   if (!Number.isFinite(r)) return;
-  S.range = Math.max(1, Math.min(400, Math.round(r * 10) / 10));
+  const nr = Math.max(1, Math.min(400, Math.round(r * 10) / 10));
+  if (nr !== S.range && markShots.length) markShots = []; // marked shots belong to the distance they were shot at
+  S.range = nr;
   if (src) S.rangeSource = src;
   save(); render();
 }
@@ -1307,7 +1605,9 @@ function bind() {
     if ('ropen' in b.dataset) { openKeypad(); return; }
     if (b.dataset.r && b.closest('.inputs')) { setRange(num(b.dataset.r), 'rf'); return; }
     if (b.dataset.act === 'focus') { openFocusSheet(); return; }
-    if (b.dataset.tset !== undefined) { setTurret(num(b.dataset.tset)); return; }
+    if (b.dataset.tset !== undefined) { setTurret(num(b.dataset.tset), 'wzero' in b.dataset); return; }
+    if (b.dataset.ammo) { switchAmmo(b.dataset.ammo); return; }
+    if (b.dataset.airopen !== undefined) { openAirSheet(b.dataset.airopen); return; }
     if ('ready' in b.dataset) { S.backCheck = null; save(); render(); return; }
     if (b.dataset.v0fix) { const p = P(), v = num(b.dataset.v0fix); if (v > 20 && v < 600) { p.v0 = v; p.speedTrued = false; save(); render(); } return; }
     if (b.dataset.setupsec) { setupOpen = b.dataset.setupsec; showTab('setup'); return; }
@@ -1332,7 +1632,17 @@ function bind() {
     if (t.dataset.sdir) { S.cond.slopeDir = num(t.dataset.sdir); slopeSet(S.cond.slopeDir * Math.abs(S.cond.angleDeg || 0)); return; }
     if ('tilt' in t.dataset) { measureTilt(msg => { tiltMsg = msg; const s = $('tiltStatus'); if (s) s.textContent = msg; }).then(() => { if (sheetKind === 'slope') renderSlopeSheet(); }); return; }
     if (t.dataset.tstep) { setTurret(turretOf(P()) + num(t.dataset.tstep)); return; }
-    if (t.dataset.tpre) { setTurret(num(t.dataset.tpre)); if ('tclose' in t.dataset) closeSheet(); return; }
+    if (t.dataset.tpre) { setTurret(num(t.dataset.tpre), 'wzero' in t.dataset); if ('tclose' in t.dataset) closeSheet(); return; }
+    if (t.dataset.wstepw) { setTurretW(turretWOf(P()) + num(t.dataset.wstepw)); return; }
+    if (t.dataset.ammo) { switchAmmo(t.dataset.ammo); return; }
+    if ('reindex' in t.dataset) { reindexCaps(); return; }
+    if (t.dataset.airshots) { airDo(a => logShots(a, num(t.dataset.airshots))); return; }
+    if (t.dataset.airfill) { airDo(a => logFill(a, num(t.dataset.airfill))); return; }
+    if (t.dataset.airstep) { airVal = Math.max(0, Math.min(COYOTE_AIR.max + 20, (airVal || 0) + num(t.dataset.airstep))); renderAirSheet(); return; }
+    if ('airgauge' in t.dataset) { const v = airVal; airDo(a => logGauge(a, v)); return; }
+    if ('airfillv' in t.dataset) { const v = airVal; airDo(a => logFill(a, v)); return; }
+    if ('airundo' in t.dataset) { airDo(undoLast); return; }
+    if (t.dataset.airtank) { airDo(a => logTank(a, num(t.dataset.airtank))); return; }
     if ('bysize' in t.dataset) { openBySize(); return; }
     if ('close' in t.dataset) { closeSheet(); return; }
     if (t.dataset.mag) { P().mag = num(t.dataset.mag); save(); closeSheet(); render(); }
@@ -1441,14 +1751,20 @@ function bind() {
   };
   ['zaOn', 'zaT', 'zaP', 'zaRH'].forEach(id => $(id).addEventListener(id === 'zaOn' ? 'change' : 'input', () => { zaRead(); if (id === 'zaOn') renderSetup(); }));
   // A new pellet keeps the energy, not the speed: a heavier pellet leaves the barrel slower. Say so.
-  $('projSel').addEventListener('change', () => {
-    const p = P(), from = projOf(p), rated = num(p.rifleEnergyJ);
-    p.projectileId = $('projSel').value;
-    const { v, basis } = newPelletSpeed({ v0: p.v0, grFrom: from.gr, grTo: projOf(p).gr, ratedJ: rated, trued: p.speedTrued });
-    projNote = !basis || v === p.v0 ? '' : `Speed changed from ${vStr(p.v0)} to ${vStr(v)}, ` +
-      (basis === 'rating' ? `what the rifle's ${eWhole(rated)} gives this pellet` : 'the same energy with this pellet') + '. True it on paper when you can.';
-    p.v0 = v; p.speedTrued = false; save(); renderSetup();
+  // A new pellet joins the ammo and keeps the energy, not the speed (a heavier pellet leaves the barrel slower);
+  // one used before brings back its own speed. The turret stays put: the app says what to dial.
+  $('projSel').addEventListener('change', () => switchAmmo($('projSel').value));
+  $('loadList').addEventListener('click', e => {
+    const b = e.target.closest('[data-loaddel]'); if (!b) return;
+    const p = P(), id = b.dataset.loaddel;
+    if (id === p.projectileId || !confirm(`Remove ${ammoName(p, id)} from your ammo? Its zero and speed go with it.`)) return;
+    p.loads = loadsOf(p).filter(l => l.id !== id); save(); render();
   });
+  const airNum = (id, fn) => $(id).addEventListener('change', () => { const p = P(); p.air = { ...(p.air || {}) }; fn(p.air, num($(id).value)); save(); render(); });
+  airNum('airRefill', (a, v) => { if (v >= 50 && v <= 220) a.refill = v; });
+  airNum('airBps', (a, v) => { a.bps = v > 0.3 && v < 15 ? v : null; });
+  airNum('airSeep', (a, v) => { a.seep = v > 0 && v < 150 ? v / 30 : null; });
+  airNum('airTankL', (a, v) => { a.tankL = v > 0 && v < 100 ? v : 0; });
   $('pnModel').addEventListener('change', () => { $('pnTableLbl').hidden = $('pnModel').value !== 'CUSTOM'; });
   $('pnSave').addEventListener('click', () => {
     const name = $('pnName').value.trim(), gr = num($('pnGr').value), dia = num($('pnDia').value), bc = num($('pnBC').value), model = $('pnModel').value;
@@ -1457,7 +1773,7 @@ function bind() {
     let table;
     if (model === 'CUSTOM') { table = B.parseDragTable($('pnTable').value); if (!table) { msg.textContent = 'The drag table needs at least two lines of "Mach Cd", with Mach rising.'; return; } }
     const x = { id: 'my-' + uid(), name: name.slice(0, 60), kind: $('pnKind').value, diaMm: Number.isFinite(dia) ? dia : 5.5, gr, bc, model, table, src: 'Your entry.' };
-    S.myProjectiles.unshift(x); P().projectileId = x.id; save();
+    S.myProjectiles.unshift(x); switchAmmo(x.id);
     msg.textContent = `Saved "${x.name}" and selected it.`;
     ['pnName', 'pnGr', 'pnDia', 'pnBC', 'pnTable'].forEach(id => $(id).value = '');
     renderSetup();
@@ -1465,9 +1781,16 @@ function bind() {
   $('pnDel').addEventListener('click', () => {
     const p = P(); const x = S.myProjectiles.find(y => y.id === p.projectileId); if (!x) return;
     if (!confirm(`Delete "${x.name}" from your library?`)) return;
+    // the ammo it was goes too; a profile shooting it moves to its other ammo, or the first pellet
+    const next = loadsOf(p).find(l => l.id !== x.id);
+    if (p.projectileId === x.id) switchAmmo(next ? next.id : PROJECTILES[0].id);
     S.myProjectiles = S.myProjectiles.filter(y => y.id !== x.id);
-    S.profiles.forEach(pp => { if (pp.projectileId === x.id) pp.projectileId = PROJECTILES[0].id; });
-    save(); renderSetup();
+    S.profiles.forEach(pp => {
+      pp.loads = loadsOf(pp).filter(l => l.id !== x.id);
+      if (pp.projectileId === x.id) { pp.projectileId = (pp.loads[0] || { id: PROJECTILES[0].id }).id; }
+      if (!pp.loads.length) pp.loads = normProfile({ ...pp, loads: [] }).loads;
+    });
+    save(); render();
   });
   const scNum = (id, fn) => $(id).addEventListener('change', () => { fn(num($(id).value)); save(); renderSetup(); });
   scNum('scThr', v => { if (v >= 50 && v <= 99) S.shotCheck.threshold = v / 100; });
@@ -1507,8 +1830,25 @@ function bind() {
   });
   $('printTarget').addEventListener('click', () => { location.href = 'target.html'; });
   $('measureBtn').addEventListener('click', () => startMeasure());
+  // mark your shots: a tap on the paper is a shot, in cm from the bull (x right, y up), to the nearest mm
+  $('markGrid').addEventListener('click', e => {
+    if (markShots.length >= 5) return;
+    const m = $('markGrid').getScreenCTM(); if (!m) return;
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const clamp = v => Math.round(Math.max(-MARK_HALF, Math.min(MARK_HALF, v)) * 10) / 10;
+    markShots.push({ x: clamp(pt.x), y: clamp(-pt.y) }); markSaved = null; renderMark();
+  });
+  $('markUndo').addEventListener('click', () => { markShots.pop(); renderMark(); });
+  $('markClear').addEventListener('click', () => { markShots = []; renderMark(); });
+  $('markOut').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'markSave') saveMarkZero(); else if (b.id === 'markUndoZero') undoMarkZero(); });
   $('seasonCard').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) toggleTool(b.dataset.tool); });
-  $('zeroGood').addEventListener('click', () => { P().zeroCheckedAt = Date.now(); openTool = null; save(); renderCheck(); });
+  $('zeroGood').addEventListener('click', () => {
+    const p = P(), l = ensureLoad(p, p.projectileId), z = zeroOf(p);
+    l.zero = { up: z.up, right: z.right, src: 'checked', at: Date.now() }; // a predicted zero shot and found good becomes this ammo's own
+    p.zeroCheckedAt = Date.now(); openTool = null; save(); render();
+  });
+  $('zeroMark').addEventListener('click', () => { openTool = null; renderSeason(); $('markCard').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  $('zeroOut').addEventListener('click', e => { const b = e.target.closest('#zeroApply'); if (b) applyPhotoZero(); });
   $('zeroMeasure').addEventListener('click', () => startMeasure(P().zeroM));
   $('groupsList').addEventListener('click', e => {
     const t = e.target.closest('[data-gdel]'); if (!t) return;
@@ -1523,6 +1863,8 @@ function bind() {
     else if (t.dataset.bc) {
       const pr = projOf(p), bc = Math.round(num(t.dataset.bc) * 10000) / 10000;
       const x = { ...clone(pr), id: 'my-' + uid(), name: `${pr.name.replace(/ \(trued.*\)$/, '')} (trued ${new Date().toLocaleDateString()})`, bc, src: `Trued on paper from ${pr.bc} ${pr.model}.` };
+      // the trued copy is the same ammo: it keeps its zero
+      const l = loadOf(p); if (l) l.id = x.id;
       S.myProjectiles.unshift(x); p.projectileId = x.id; p.speedTrued = true; p.speedTruedAt = Date.now();
     }
     save(); $('tvCm').value = ''; renderCheck();

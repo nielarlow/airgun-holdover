@@ -66,6 +66,7 @@
     <section id="v-check" class="view" aria-label="Target">
       <div class="backcard" role="region" aria-label="Before you shoot" hidden></div>
       <div class="speedcard" role="region" aria-label="Check the speed" hidden></div>
+      <div class="targetbar"><div class="strip" id="ammoStrip" role="radiogroup" aria-label="Ammo"></div></div>
       <div class="targetbar"><div class="strip" id="faces" role="radiogroup" aria-label="Paper target"></div></div>
       <div class="inputs" id="targetInputs" data-kind="target"></div>
       <h2 class="seth">Set up the shot</h2>
@@ -76,6 +77,14 @@
         <div class="pl pl-tr" id="tSpread"></div>
         <div class="pl pl-br" id="tScale"></div>
         <button class="pl pl-bl zoomfab" id="tZoomBtn" type="button" aria-pressed="false" aria-label="Zoom in on the centre"></button>
+      </div>
+      <!-- Mark your shots: tap where 3 to 5 shots hit, get the clicks, save them as this ammo's zero -->
+      <div class="card markcard" id="markCard">
+        <h2>Mark your shots</h2>
+        <p class="sub" id="markSub"></p>
+        <div class="markwrap"><svg id="markGrid" viewBox="-8 -8 16 16" role="img" aria-label="The paper, 16 cm square in 1 cm squares: tap where each shot hit"></svg></div>
+        <div class="btnrow markbtns"><button class="btn" id="markUndo" type="button">Undo shot</button><button class="btn" id="markClear" type="button">Clear</button></div>
+        <div id="markOut" aria-live="polite"></div>
       </div>
       <!-- Ready for the season: the paper checks in the order they are done, each opening its tool under its row -->
       <div class="card season" id="seasonCard">
@@ -103,7 +112,7 @@
         <div class="sect" id="tool-zero" hidden>
           <p class="sub" id="zeroHow"></p>
           <div id="zeroOut" class="out"></div>
-          <div class="btnrow"><button class="btn primary" id="zeroGood" type="button"><i data-icon="check"></i>Zero is good</button><button class="btn" id="zeroMeasure" type="button"><i data-icon="camera"></i>Measure the group</button></div>
+          <div class="btnrow"><button class="btn primary" id="zeroGood" type="button"><i data-icon="check"></i>Zero is good</button><button class="btn" id="zeroMark" type="button"><i data-icon="target"></i>Mark the shots</button><button class="btn" id="zeroMeasure" type="button"><i data-icon="camera"></i>Measure from a photo</button></div>
         </div>
         <div class="chk" id="chk-groups">
           <span class="chkmark" aria-hidden="true"></span>
@@ -249,10 +258,25 @@
         <p class="sub" id="v0Hint"></p>
         <button class="btn" id="v0FromJ" type="button">Estimate speed from rated energy</button>
         </div>
-        <button class="srow" type="button" data-sec="pellet" aria-expanded="false" aria-controls="sec-pellet"><span class="sl">Pellet</span><span class="sv" id="sum-pellet"></span><i data-icon="caret-down"></i></button>
+        <button class="srow" type="button" data-sec="air" aria-expanded="false" aria-controls="sec-air"><span class="sl">Air</span><span class="sv" id="sum-air"></span><i data-icon="caret-down"></i></button>
+        <div class="sect" id="sec-air" hidden>
+        <p class="sub">The Coyote is unregulated, so its speed follows the air in it. Gamo: fill to 232 bar at most, about 25 shots a fill in .22. The holds are for the steady middle of the string.</p>
+        <div class="row2">
+          <label>Refill at (bar)<input id="airRefill" type="text" inputmode="decimal"></label>
+          <label>Bar a shot<input id="airBps" type="text" inputmode="decimal" placeholder="2.5"></label>
+        </div>
+        <div class="row2">
+          <label>Seeps (bar a month)<input id="airSeep" type="text" inputmode="decimal" placeholder="0"></label>
+          <label>Fill tank (litres)<input id="airTankL" type="text" inputmode="decimal" placeholder="none"></label>
+        </div>
+        <p class="sub" id="airNote"></p>
+        <div class="btnrow"><button class="btn" type="button" data-airopen=""><i data-icon="gauge"></i>Log a fill, shots or the gauge</button></div>
+        </div>
+        <button class="srow" type="button" data-sec="pellet" aria-expanded="false" aria-controls="sec-pellet"><span class="sl">Ammo</span><span class="sv" id="sum-pellet"></span><i data-icon="caret-down"></i></button>
         <div class="sect" id="sec-pellet" hidden>
-        <label>Projectile<select id="projSel"></select></label>
+        <label>In use<select id="projSel"></select></label>
         <div id="projNote" class="banner info" role="status" hidden></div>
+        <div id="loadList" class="loadlist"></div>
         <div id="projInfo" class="projinfo"></div>
         <details id="projAdd">
           <summary>Add your own pellet or slug<i data-icon="caret-down"></i></summary>

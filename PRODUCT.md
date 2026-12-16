@@ -22,7 +22,7 @@ Turn a rangefinder distance into the exact AMX reticle hold at the chosen magnif
 
 ## Positioning
 
-The answer is drawn on his own reticle at his own magnification, with the actual animal at true size sitting where the hold puts it, from a solver validated against published tables (1050 automated checks). Generic airgun calculators give a number; this shows the shot.
+The answer is drawn on his own reticle at his own magnification, with the actual animal at true size sitting where the hold puts it, from a solver validated against published tables (1088 automated checks). Generic airgun calculators give a number; this shows the shot.
 
 ## Operating Context
 
@@ -43,6 +43,8 @@ The answer is drawn on his own reticle at his own magnification, with the actual
 - Setup on one screen: two short lists of rows. Each row shows what is set now and tags what is still a guess; one row opens at a time.
 - Pocket card (Chart): a printable card about 7 by 10 cm with clicks, holds and side focus for 11 distances, with no wind and the turret on zero.
 - Speed and pellet kept together: a new pellet keeps the rifle's energy, not the old speed. An estimated speed more than a quarter off the rifle's rated energy brings up a Check the speed card on Hunt and Target with the one-tap fix. The case it catches: a 25.39 gr pellet left at the 15.89 gr pellet's 275 m/s is about 62 J from a 40 J rifle, and every hold past the zero comes out low.
+- Zero and switch: he switches between pellets and slugs (JSB Exact Jumbo, JSB Monster, H&N Slug HP). Each ammo keeps its own speed and its own zero, a turret position on the caps. Switching never moves the turret; the app says what to dial. A zero not yet shot is predicted from another by the bore angles and labelled predicted. Three shots tapped on a 1 cm grid give the clicks, which save as that ammo's zero.
+- Air: the Coyote is unregulated, so its speed follows the air. The app keeps a log of fills, shots and gauge readings, and shows the pressure, the steady shots left and when to refill. It learns the bar a shot and the seepage from his gauge readings, and can count a fill tank's fills. Low air shows on Hunt, because the shots land low and hit softer.
 - Range by size: estimate distance from how many reticle marks an animal spans, when the rangefinder cannot read it.
 - Group measuring: photo of a printed target with measurement markers, perspective-corrected; tap shots, adjust their size; gives group size and centre, feeds the take it / pass spread and truing.
 - Undecided: his real group size (measured when the rifle is back), real muzzle speed (no chronograph yet), measured scope height.
@@ -68,6 +70,7 @@ The answer is drawn on his own reticle at his own magnification, with the actual
 5. One stack, read once from the top in the order a shot is set up (animal, distance and side focus, power and turret, wind and slope, then the answer and the picture). He rejected inputs scattered across a top bar, a bottom dock and pop-ups.
 6. Plain words for someone who shoots now and then: clicks in millimetres at this distance, wind by what it moves, a Pass with its fix. Nothing from last time is applied without saying so.
 7. The answer keeps up with his thumb: every tap redraws at once. Slow work waits until the taps stop and says "working it out" in the meantime.
+8. The rifle is the truth: the turret stays where he put it and the gauge says what is in the rifle. The app tracks them and says what to dial or when to refill; it never moves the turret or the air in its own count without his tap.
 
 ## Accessibility & Inclusion
 

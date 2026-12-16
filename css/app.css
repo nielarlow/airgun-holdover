@@ -536,3 +536,72 @@ dialog.sheet[data-open]::backdrop { background: rgb(20 28 22 / .45); }
 .pctab th:last-child, .pctab td:last-child { text-align: right; }
 .pctab tr.z th, .pctab tr.z td { background: var(--tint); }
 .pcf { margin: auto 0 0; font-size: 12px; line-height: 1.3; color: var(--ink-2); }
+
+/* ammo: a chip each, with its zero or what to dial to switch to it; on Target and in the turret sheet */
+.chip.sp.ammochip { padding: 4px 12px; }
+.chip.sp.ammochip span { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.chip.sp.ammochip small { font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.15; }
+.chip.sp.ammochip[aria-checked=true] small { color: var(--on-accent); }
+.chip.sp.ammochip.add { flex-direction: row; padding: 4px 12px 4px 8px; }
+.sheetstrip { flex: none; margin: 0 -2px 6px; }
+/* the windage, in the turret sheet */
+.windrow { display: grid; grid-template-columns: 74px 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; margin: 14px 0 4px; }
+.windrow .step { height: 44px; }
+.windrow output { text-align: center; font-size: 17px; font-weight: 800; color: var(--ink); }
+.windrow .dcap { justify-content: flex-start; font-size: 14px; }
+
+/* air: where the shot string is, like the rifle's own gauge (refill, steady, full) */
+.airbar { position: relative; display: block; height: 10px; border-radius: 999px; background: var(--tint); margin-top: 8px; }
+.airbar .z { position: absolute; top: 0; bottom: 0; }
+.airbar .z.lo { background: var(--pass-soft); border-radius: 999px 0 0 999px; box-shadow: inset 0 0 0 1px var(--pass); }
+.airbar .z.ok { background: var(--sage); opacity: .6; }
+.airbar .z.hi { background: var(--sand); border-radius: 0 999px 999px 0; }
+.airbar .now { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--ink); }
+.airrow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; width: 100%; margin: 12px 0 0; padding: 10px 12px 14px;
+  border: 1px solid var(--hair); border-radius: var(--r-s); background: var(--raised); color: var(--ink); text-align: left; }
+.airrow-h { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); align-self: start; padding-top: 2px; }
+.airrow-h .ic { width: 20px; height: 20px; }
+.airrow-v { display: flex; flex-direction: column; font-size: 14px; line-height: 1.3; color: var(--ink-2); }
+.airrow-v b { font-size: 17px; line-height: 1.25; color: var(--ink); font-weight: 800; }
+.airrow .airbar { grid-column: 1 / -1; }
+.airrow.st-refill { border-color: var(--pass); }
+.airline { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 2px; padding: 6px 8px 6px 10px; border-radius: var(--r-s);
+  background: var(--pass-soft); color: var(--ink); font-size: 14px; line-height: 1.3; }
+.airline > .ic { width: 20px; height: 20px; color: var(--pass); }
+.airline span { flex: 1; }
+.airline b { color: var(--pass); }
+.airnow { margin: 0 0 4px; }
+.airnow b { display: block; font-size: 30px; line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.airnow span { display: block; font-size: 15px; color: var(--ink-2); margin-top: 2px; }
+.airnow.st-refill b { color: var(--pass); }
+
+/* mark your shots: the paper, the printed target's 1 cm squares around the bull */
+.markwrap { display: flex; justify-content: center; margin: 8px 0 4px; }
+#markGrid { width: 100%; max-width: 340px; aspect-ratio: 1; display: block; border-radius: 6px; touch-action: manipulation; cursor: crosshair; }
+#markGrid .paper { fill: var(--glass-0); }
+#markGrid line { stroke: #CFC8B5; stroke-width: 0.03; }
+#markGrid line.f { stroke: #ABA38E; stroke-width: 0.06; }
+#markGrid line.c { stroke: #7F7865; stroke-width: 0.06; }
+#markGrid .bull { fill: #1E2A22; }
+#markGrid .bullin { fill: none; stroke: var(--glass-0); stroke-width: 0.06; }
+#markGrid .hole { fill: #10160F; stroke: #D6C8A9; stroke-width: 0.08; }
+#markGrid text { font: 800 0.62px var(--font); fill: #8B3A2B; }
+#markGrid .tomid { stroke: #8B3A2B; stroke-width: 0.06; stroke-dasharray: 0.25 0.18; }
+#markGrid .mid { stroke: #C3262A; stroke-width: 0.1; fill: none; }
+.markbtns { justify-content: center; margin-top: 6px; }
+.markbtns .btn:disabled { opacity: .45; }
+.markfix { margin: 10px 0 0; }
+.markfix span { display: block; font-size: 14px; color: var(--ink-2); }
+.markfix b { display: block; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 2px 0 2px; }
+
+/* setup: the ammo you shoot, each with its speed and its zero */
+.loadlist { margin: 10px 0 0; }
+.loadrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hair); }
+.loadrow span { display: flex; flex-direction: column; }
+.loadrow b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.loadrow small { font-size: 13px; color: var(--ink-2); line-height: 1.3; }
+.loadrow em { grid-column: 2 / -1; font-style: normal; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: var(--sel); color: var(--ink); }
+.loadrow .btn.mini { min-width: 44px; }
+.airticks { position: relative; display: block; height: 18px; margin-top: 4px; font-size: 12px; line-height: 18px; color: var(--ink-2); }
+.airticks em { position: absolute; top: 0; font-style: normal; transform: translateX(-50%); white-space: nowrap; }
+.airticks em:last-child { transform: none; }

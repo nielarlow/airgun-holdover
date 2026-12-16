@@ -14,7 +14,12 @@ for heart-lung, and a pass says what to do. The paper checks for the season are 
 works out how many clicks move the zero. Setup fits on one screen, and the Chart prints a pocket card
 of clicks and holds. Version 2.4.1 keeps the speed and the pellet together. A new pellet keeps the
 rifle's energy, not the old speed, and a speed that does not suit the pellet brings up a
-**Check the speed** card with a one-tap fix.
+**Check the speed** card with a one-tap fix. Version 2.5 is made for switching ammo and for an
+unregulated rifle:
+- **Each pellet or slug keeps its own zero and speed.** Switching says what to dial, and you tap where
+  3 shots hit to turn them into clicks.
+- **It tracks the air.** It logs fills, shots and gauge readings, and shows how many steady shots are
+  left before the refill pressure.
 
 Set up for a **Gamo Coyote Whisper .22** (Gamo manual: 40 J / 30 ft-lb, 232 bar) with a
 **Hawke Airmax 30 SF Compact 6-24x50 AMX IR** (Hawke model 13220, second focal plane,
@@ -83,6 +88,28 @@ the screen. The steps are also inside the app: **How to use it**, at the bottom 
   a 25, 50 or 100 mm bull), then the same inputs with eight quick distances, then the set-up list:
   turret (on zero, or the clicks for a centre hold), where to aim, wind, and how big your group should
   be. The paper is drawn on your reticle true size, with the ring that holds 80 % of your shots.
+- **Ammo and its zero** (top of Target, and the turret sheet on Hunt): a chip for each pellet or slug you
+  shoot. Each keeps its own speed and its own zero, a turret position on the caps (up and right).
+  Switching never moves the turret: the Turret row on Target and the turret line on Hunt say what to dial
+  ("Dial 6 clicks up"), windage included. An ammo not yet shot is predicted from another's zero by the
+  bore angle each needs at the zero distance, and is labelled predicted until 3 shots confirm it.
+  The turret sheet also tracks the windage and has **I set the caps to zero here**, which moves every
+  zero with the caps.
+- **Mark your shots** (Target, under the picture): a 16 cm paper of 1 cm squares around the bull, like
+  the printed target. Shoot 3 aimed as the list says, tap where each hit, and it gives the clicks
+  ("Dial 3 clicks up and 2 clicks left", 3 mm a click at 30 m) and the group size. **I dialled it: save
+  the zero** moves this ammo's zero with the turret, so what to hold stays right. Undo puts it back.
+- **Air**: the Coyote is unregulated, so the speed follows the air. A touch slow just after a full fill,
+  steady through the middle, then falling with every shot. The **Air** row on Target and Hunt opens the
+  air sheet:
+  - Log shots (+1, or +10 for a magazine), a fill (180 to 232 bar), or what the rifle's gauge reads.
+  - It shows about how much is left and how many steady shots before the refill pressure (150 bar to
+    start).
+  - From your gauge readings it learns the bar a shot and how fast the rifle seeps.
+  - When the air is down to the refill pressure, Hunt says so under the answer: shots land low and hit
+    softer.
+  - With a fill tank set in Setup → Air, it counts what each fill takes from the tank and how many fills
+    are left.
 - **Ready for the season** (in Target, under the paper): the five paper checks in the order you do
   them. Each gets a tick and its date once done, and each opens its own tool under its row:
   - **Scope height**: measure it.
@@ -151,7 +178,7 @@ from the provincial conservation authority, which can also set the method. Check
   measured value.
 - Not modelled (all under 1 mm inside 100 m for airguns): spin drift, Coriolis, aerodynamic jump.
 
-## Validation (`npm test`, 1050 checks)
+## Validation (`npm test`, 1088 checks)
 
 | Check | Result |
 |---|---|
@@ -165,6 +192,8 @@ from the provincial conservation authority, which can also set the method. Check
 | Take it or pass: hit probability against Monte Carlo, ellipse sizes, spread model, range by size | pass |
 | Mark names on the picture: the label beside each AMX dot, bar and post, never past the glass, never over the kill zone, past the shot ring when there is room; what a pass says to do, in every case | pass |
 | Speed and pellet: the energy check against the rating, the speed the rating gives, a new pellet keeping the energy (or starting from the rating when the old speed did not fit) | pass |
+| Zero and switch against the reference numbers of the "Coyote zero & switch" prototype: 3 shots to clicks (9 up and 5 left in ¼ MOA, 7 up and 3 left in 0.1 mrad), the JSB-to-slug switch (10 up), clicks by distance (within 2 clicks of its simpler model); saving a zero keeps the hold; the caps set to zero | pass |
+| Air: pressure from fills, shots and gauge readings, steady shots left (about 30 from 232 bar and 20 from 207, as owners report), learning the bar a shot and the seepage, the tank | pass |
 | Group measuring: homography round trips, straightening, group size and spread | pass; an end-to-end run on a synthetic, perspective-warped photo put every hole within 0.15 mm |
 
 Notes: JBM's online calculators have been retired, so py-ballisticcalc (validated against JBM by
@@ -193,6 +222,14 @@ Regenerate the reference data with `tools/pybc_ref.py` (needs `pip install py-ba
   Anthony Caravaggi; Chlorocebus sabaeus by T. Michael Keesey. Facing views are drawn from simple shapes.
 - Icons: Phosphor Icons (MIT, licence in `tools/phosphor-LICENSE.txt`). Typeface: Libre Franklin
   (SIL Open Font License).
+- Air (Gamo Coyote .22, unregulated): Gamo's manual gives a 232 bar maximum fill ("doing so will reduce the
+  power") and about 25 shots a fill in .22 at 40 J. Airgun Depot's guide confirms there is no regulator and
+  gives about 30 level shots from 232 bar, 20 from 207 bar (about 2.5 bar a shot, the level shots ending
+  near 155 bar). Hard Air Magazine measured full power at 166 bar, half way on the gauge. Pyramyd AIR lists
+  a 153 cc reservoir. The refill pressure, the bar a shot and the seepage are starting values that the app
+  replaces with your own as you log the gauge.
+- Zero and switch: the prototype "Coyote zero & switch" (tap 3 shots, get clicks; switch loads by clicks),
+  its maths replaced here by Holdover's solver and your scope's 0.1 mrad clicks.
 - Wind by feel: the Beaufort scale's signs on land (WMO / Met Office), forces 0 to 5, with the speeds taken
   to shoulder height (two-thirds of the 10 m speeds, from the log wind profile over open, bushy ground).
 - Weather: Open-Meteo (free, no key). The phone's position is rounded to about 1 km before it is

@@ -335,6 +335,15 @@ After a break of 8 hours or more (counted from when the app was last in use or w
 ### Speed Check Card
 The same linen card, under the Before-you-shoot card when both show, when an estimated speed gives the pellet more than a quarter more or less energy than the rifle's rating (most often a speed kept from another pellet): "Check the speed", then the speed, the pellet and its energy against the rating and which way the holds go wrong ("too small, and past 20 m shots land low"). Use 221 m/s (forest, full width: the speed the rating gives this pellet) fixes it in one tap; Setup opens the Rifle row. A measured or trued speed never raises it. In Setup the Rifle row's tag says "too fast for the pellet" until it is fixed, and a pellet change keeps the energy and says what the speed became.
 
+### Ammo Chips
+At the top of Target and in the turret sheet, a chip for each pellet or slug he shoots: a 14px name ("Monster 25.39", "H&N slug 23") over a 12px line. The chip in use is forest and says its zero ("zeroed 16 Dec", "zero predicted", "zero not checked"); the others say what to dial to switch to them from where the turret is ("dial 9 down and 2 right", ", predicted" when the zero is not shot yet). Add opens Setup's Ammo row. Switching never moves the turret: the Turret row and the turret line say what to dial, windage included.
+
+### Mark Your Shots
+A card under the Target picture: a 16 cm paper of 1 cm squares (heavier every 5 cm, darker centre lines) around the bull, drawn like the printed target, up to 340px square. A tap is a shot, drawn at the pellet's size and numbered; from two shots a red cross marks the middle of the group with a dashed line to the bull. From three: "Correction for the H&N slug 23 at 30 m" over a 28px/800 answer ("Dial 3 clicks up and 2 clicks left"), the offset and group size in one line, notes for a wide group, a distance away from the zero, or low air, then "I dialled it: save the zero" (forest). Saving moves that ammo's zero with the turret, so what to hold stays right; Undo sits in the confirmation.
+
+### Air Bar
+The rifle's air on a 10px pill from 100 to 240 bar, in the rifle gauge's own terms: refill (pass tint with a pass outline) up to the refill pressure, steady (sage) to 215 bar, full (sand) above, and a 3px ink line where the air is now. On Hunt it sits under the facts in a full-width Air row ("About 180 bar", "11 steady shots before 150 bar") that opens the air sheet; on Target it is the first row of the set-up list. In the sheet the bar gets 12px labels (refill, 150, steady, 215, full), then shots (+1, +10 a magazine), fills (180 to 232), a 5-bar stepper for the gauge, and what it has learned. Only low air reaches the Hunt answer: a pass-tinted line under the turret line.
+
 ### Wind By Feel
 The wind sheet starts with "How strong is it?": six 58px tiles in two columns, Calm, Light air, Light breeze, Breeze, Windy and Strong, each a 16px name over a 13px sign to look for (the Beaufort land signs). A tile sets a shoulder-height speed (two-thirds of the scale's 10 m speed); the steppers, the unit switch and the clock for the direction follow.
 
@@ -380,6 +389,8 @@ Keypad, power, turret (steppers, presets, Dialled for this distance, Back to zer
 - **Do** write the hold as the reticle feature first ("2nd dot", "1½ bar") and the offset second ("0.2 higher"), and label that feature on the plate in the same sand as its name in the answer.
 - **Do** show where a Pass becomes a take, for both kill zones, on one distance scale, and say what to do ("Get within 22 m for the head, or within 42 m for heart-lung").
 - **Do** keep long tools and settings behind rows that show their state (done, estimate, guess); a row opens its part in place.
+- **Do** keep each ammo's zero as a turret position and never move the turret when it switches: say what to dial, windage included, and label a predicted zero until 3 shots confirm it.
+- **Do** show the air against the rifle gauge's own zones (refill, steady, full) and bring only low air to the Hunt answer.
 - **Do** keep the speed and the pellet together: a new pellet keeps the rifle's energy (a heavier pellet is slower), and a speed that does not suit the pellet gets a check card at the top of Hunt and Target with the one-tap fix.
 
 ### Don't:
